@@ -59,7 +59,7 @@ def value_is_negated(statement: str, value: str) -> bool:
     suffix = statement[span.end():]
     direct_suffix = re.match(
         r"\s*(?:(?:is|are|will be|should be|be)\s+)?"
-        r"(?:not|isn['’]t|aren['’]t|bilkul\s+nahi)\b",
+        r"(?:not|isn['’]t|aren['’]t|bilkul\s+nahi|will\s+be\s+handled\s+(?:at\s+the\s+)?(?:institute|office|in person|offline))\b",
         suffix,
         re.I,
     )
@@ -157,7 +157,7 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
         prefix = statement[:position.start()] if position else ""
         suffix = statement[position.end():] if position else ""
         date_link = re.search(
-            r"\b(?:launch(?:ed)?|deadline|deliver(?:y)?|due|finish|complete(?:d)?|completion|go live|go-live|release)"
+            r"\b(?:need\s+it\s+within|want\s+it\s+within|complete\s+it\s+within|finish\s+it\s+within|launch(?:ed)?|deadline|deliver(?:y)?|due|finish|complete(?:d)?|completion|go live|go-live|release)"
             r"(?:\s+(?:is|in|on|by|after|before|within|must|happen|be|around|at|for|to|the|date|of|will|should|later|than))*\s*$",
             prefix, re.I)
         alternative = re.search(r"\bor\s*$", prefix, re.I)
