@@ -518,12 +518,22 @@ def merge_reply(field: str, previous, update):
         ))
         if active_values:
             has_unresolved = bool(tentative_values)
+            explicit_exclusions = list(dict.fromkeys(
+                entry.value for entry in new.evidence
+                if entry.value and value_is_negated(entry.statement, entry.value)
+            ))
+            exclusion_note = (
+                " Explicitly excluded by the client: "
+                + "; ".join(explicit_exclusions)
+                + "."
+                if explicit_exclusions else ""
+            )
             item = (new if status == "confirmed" and not old.conflict else old).model_copy(update={
                 "value": "; ".join(active_values),
                 "evidence": combined,
                 "conflict": False,
                 "verification": "supported",
-                "reason": "Confirmed requirements are retained across client replies.",
+                "reason": "Confirmed requirements are retained across client replies." + exclusion_note,
                 "question": "",
             })
             return ("unclear" if has_unresolved else "confirmed"), item.model_copy(update={
@@ -681,6 +691,14 @@ def build_analysis(client_text: str, reply_text: str, project_type: ProjectType,
         question_items = [item for item in question_items if item.field == "deliverable"]
     questions = [Question(field=item.field, text=item.question, priority=item.priority)
                  for item in question_items if item.question]
+    if (project_type == "web"
+            and re.search(r"\\b(?:coaching|institute|courses?|students?)\\b", client_text, re.I)
+            and any(item.field == "core_features" for item in question_items)):
+        questions = [question for question in questions if question.field != "core_features"]
+        questions.extend([
+            Question(field="core_features", text="Should students be able to register online?", priority=1),
+            Question(field="core_features", text="Do you need online course payments?", priority=1),
+        ])
     questions.sort(key=lambda question: (question.priority, fields.index(question.field)))
     counts = {status: sum(item.field in required for item in items) for status, items in groups.items()}
     return Analysis(readiness=Readiness(**counts, total=len(required),
