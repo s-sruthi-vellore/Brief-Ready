@@ -93,7 +93,7 @@ const { chromium } = require("playwright");
     );
     await bakeryPage.locator("#reply-button").click();
     await bakeryPage.waitForFunction(() =>
-      [...document.querySelectorAll(".field-card .field-name")].some((node) => node.textContent.includes("Design style"))
+      [...document.querySelectorAll(".field-card .field-value")].some((node) => node.textContent.includes("pink and white theme"))
     );
     const bakeryEvidence = await bakeryPage.evaluate(() => {
       const normalize = (value) => value.normalize("NFKC")
