@@ -75,6 +75,61 @@ const { chromium } = require("playwright");
       "stopping local saving should not erase the active tab");
     assert.equal(await page.evaluate(() => localStorage.getItem("briefready.workspace.optin.v1")), null,
       "opt-out should remove the saved client workspace");
+    // Regression: the bakery workflow must show each source sentence only once
+    // per field, even if the extractor returns duplicate evidence candidates.
+    const bakeryPage = await context.newPage();
+    await bakeryPage.goto("http://127.0.0.1:8000", { waitUntil: "networkidle" });
+    await bakeryPage.locator("#client-text").fill(
+      "I own a bakery called Sweet Treats. I want a website where customers can view cakes, check prices and order online. " +
+      "I also need online payment and home delivery. The website should work on mobile phones. " +
+      "My budget is ₹30,000 and I want it completed within 20 days."
+    );
+    await bakeryPage.locator("#project-type").selectOption("web");
+    await bakeryPage.locator("#analyse-button").click();
+    await bakeryPage.waitForFunction(() => document.querySelector("#review-content .readiness"));
+    await bakeryPage.locator("#reply-text").fill(
+      "Yes, I need an admin panel to manage cakes and prices. Customers should also be able to track their orders. " +
+      "Use a pink and white theme with a simple design."
+    );
+    await bakeryPage.locator("#reply-button").click();
+    await bakeryPage.waitForFunction(() =>
+      [...document.querySelectorAll(".field-card .field-name")].some((node) => node.textContent.includes("Design style"))
+    );
+    const bakeryEvidence = await bakeryPage.evaluate(() => {
+      const normalize = (value) => value.normalize("NFKC")
+        .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
+        .replace(/[\\u00A0\\u2007\\u202F]/g, " ")
+        .replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+        .replace(/\\s+/g, " ").replace(/[.,;:!?]+$/g, "").trim().toLocaleLowerCase();
+      const cards = [...document.querySelectorAll(".field-card")];
+      const findCard = (label) => cards.find((card) =>
+        card.querySelector(".field-name")?.textContent.trim().startsWith(label));
+      const duplicates = [];
+      for (const card of cards) {
+        const label = card.querySelector(".field-name")?.textContent.trim() || "unknown";
+        const quotes = [...card.querySelectorAll(".quote span")].map((node) => normalize(node.textContent));
+        for (const quote of new Set(quotes.filter((value, index) => quotes.indexOf(value) !== index))) {
+          duplicates.push(label + ": " + quote);
+        }
+      }
+      const deliverable = findCard("Deliverable");
+      const features = findCard("Core features");
+      const design = findCard("Design style");
+      return {
+        duplicates,
+        deliverableQuotes: [...(deliverable?.querySelectorAll(".quote span") || [])].map((node) => node.textContent),
+        features: features?.querySelector(".field-value")?.textContent || "",
+        design: design?.querySelector(".field-value")?.textContent || "",
+      };
+    });
+    assert.deepEqual(bakeryEvidence.duplicates, [], "each evidence sentence should appear once per field");
+    assert.equal(bakeryEvidence.deliverableQuotes.some((quote) => /mobile phones/i.test(quote)), false,
+      "mobile compatibility must not appear as deliverable evidence");
+    assert.match(bakeryEvidence.features, /view cakes/i);
+    assert.match(bakeryEvidence.features, /track orders/i);
+    assert.match(bakeryEvidence.design, /pink and white theme/i);
+    await bakeryPage.close();
+
     console.log("Playwright mobile E2E passed: privacy default, opt-in saving, capture, analysis, deliverable switch, reload restore, history, accessibility labels, and opt-out clear.");
   } finally {
     await browser.close();
