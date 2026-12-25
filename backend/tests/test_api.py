@@ -53,3 +53,32 @@ def test_frontend_is_served():
     response = client.get("/")
     assert response.status_code == 200
     assert "Turn requests into clear briefs" in response.text
+
+
+def test_test12_explicitly_rejected_features_are_not_confirmed_requirements():
+    text = (
+        "I want a website for my restaurant. Customers should view the menu, "
+        "see restaurant timings and contact us. I do not want online ordering "
+        "or online payments. I only want customers to visit the restaurant physically."
+    )
+    response = client.post("/analyse", json={"client_text": text, "project_type": "web"})
+    assert response.status_code == 200
+    analysis = response.json()["analysis"]
+    confirmed = {item["field"]: item for item in analysis["confirmed"]}
+    assert analysis["readiness"]["confirmed"] == 2
+    assert confirmed["deliverable"]["value"] == "website"
+    features = confirmed["core_features"]
+    assert "menu" in features["value"].lower()
+    assert "timing" in features["value"].lower()
+    assert "contact us" in features["value"].lower()
+    assert "online ordering" not in features["value"].lower()
+    assert "online payments" not in features["value"].lower()
+    assert "Explicitly excluded" in features["reason"]
+    excluded = [e for e in features["evidence"] if not e["supported"]]
+    assert any("online ordering" in e["value"].lower() for e in excluded)
+    assert any("online payments" in e["value"].lower() for e in excluded)
+    assert not any(item["field"] == "core_features" for item in analysis["missing"])
+    questions = [item["text"] for item in analysis["questions"]]
+    assert any("budget" in q.lower() for q in questions)
+    assert any("map" in q.lower() for q in questions)
+    assert any("table reservations" in q.lower() for q in questions)

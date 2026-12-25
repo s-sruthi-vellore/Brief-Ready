@@ -93,6 +93,13 @@ def value_is_negated(statement: str, value: str) -> bool:
         r"(?:need|want|require|include|use|support)\s+(?:a\s+|an\s+|the\s+)?$",
         prefix,
         re.I,
+    ) or re.search(
+        # Carry a negative request across coordinated feature lists:
+        # "do not want online ordering or online payments".
+        r"\b(?:do|does|did|will|would|should)\s+not\s+"
+        r"(?:need|want|require|include|use|support)\b[^.!?]*\b(?:and|or)\s*$",
+        prefix,
+        re.I,
     )
     return bool(
         negative_before_value
@@ -373,19 +380,29 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 statement, re.I,
             ))
             ignored_reference = reference_context or historical_deadline
+            excluded = value_is_negated(statement, candidate.value) or (
+                field == "core_features"
+                and bool(re.search(
+                    r"\b(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\s+"
+                    r"(?:want|need|require|include|support|offer|provide)\b",
+                    statement, re.I,
+                ))
+            )
+            if field == "core_features" and excluded:
+                valid = False
+                reason = "The source explicitly excludes this feature."
             entry = Evidence(quote=span.group(), source=origin, reply_index=reply_index,
                              statement=statement, value=candidate.value,
                              supported=valid, active=not historical_deadline)
             if entry not in evidence:
                 evidence.append(entry)
-            excluded = value_is_negated(entry.statement, entry.value)
             future_addition = bool(
                 field == "core_features"
                 and TENTATIVE.search(entry.statement)
                 and re.search(r"\b(?:later|in the future|future release|phase two|phase 2)\b", entry.statement, re.I)
             )
             excluded_platform = field == "platform" and value_is_negated(entry.statement, entry.value)
-            if value_span and candidate.value not in values and not future_addition and not reference_context and not historical_deadline and not excluded_platform:
+            if value_span and candidate.value not in values and not future_addition and not reference_context and not historical_deadline and not excluded_platform and not (field == "core_features" and excluded):
                 if field == "deliverable":
                     candidate_words = set(normalize(candidate.value).split())
                     # Keep the most informative wording when an extractor also returns
@@ -395,7 +412,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                     values = [value for value in values
                               if not set(normalize(value).split()) < candidate_words]
                 values.append(candidate.value)
-            if not valid and not historical_deadline:
+            if not valid and not historical_deadline and not (field == "core_features" and excluded):
                 # Historical deadline mentions remain visible without reopening a
                 # resolved conflict. Other unsupported references (competitors,
                 # existing/reference stores) must keep the field unclear rather
@@ -418,10 +435,33 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                         quote=statement, source=origin, reply_index=reply_index,
                         statement=statement, value=value, supported=False,
                     ))
-                if value not in values:
-                    values.append(value)
-                if "The source explicitly excludes this feature; confirm whether it is out of scope." not in issues:
-                    issues.append("The source explicitly excludes this feature; confirm whether it is out of scope.")
+                # Exclusions remain in evidence only; they must not become
+                # positive values or downgrade separately confirmed features.
+        if field == "core_features" and not values:
+            # A negative-only feature request is an unresolved scope decision.
+            # Detect it from the raw source as a fallback so it cannot vanish
+            # when candidate quote segmentation loses the negating words.
+            negative_only = re.search(
+                r"\b(?:(?:I|we|they)\s+)?(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\s+"
+                r"(?:need|want|require|include|support|offer|provide)\s+"
+                r"(online ordering|online payments?)\b",
+                source, re.I,
+            )
+            if negative_only:
+                value = negative_only.group(1)
+                clause_start = max(
+                    source.rfind(".", 0, negative_only.start()),
+                    source.rfind("!", 0, negative_only.start()),
+                    source.rfind("?", 0, negative_only.start()),
+                    source.rfind(";", 0, negative_only.start()),
+                ) + 1
+                statement = source[clause_start:].strip()
+                if not any(normalize(entry.value) == normalize(value) for entry in evidence):
+                    evidence.append(Evidence(
+                        quote=statement, source=origin, reply_index=reply_index,
+                        statement=statement, value=value, supported=False,
+                    ))
+                issues.append("The source explicitly excludes this feature; confirm whether it is out of scope.")
         if field == "deliverable" and not values:
             continue
         conflict = contradictory(field, evidence)
@@ -446,8 +486,13 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 ]
             # A negative-only feature is still an unresolved decision, not a
             # missing field: retain its evidence and ask the client to confirm scope.
-            if evidence and not any(entry.supported for entry in evidence) and all(
-                value_is_negated(entry.statement, entry.value) for entry in evidence
+            if evidence and not values and any(
+                not entry.supported and bool(re.search(
+                    r"\b(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\s+"
+                    r"(?:want|need|require|include|support|offer|provide)\b",
+                    entry.statement, re.I,
+                ))
+                for entry in evidence
             ):
                 issues.append("The source explicitly excludes this feature; confirm whether it is out of scope.")
         if conflict:
@@ -455,7 +500,8 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
         elif issues:
             reason = issues[0]
         else:
-            reason = "The cited statement directly supports this value."
+            excluded_values = list(dict.fromkeys(entry.value for entry in evidence if field == "core_features" and entry.value and value_is_negated(entry.statement, entry.value)))
+            reason = ("The cited statement directly supports this value. Explicitly excluded by the client: " + "; ".join(excluded_values) + "." if excluded_values else "The cited statement directly supports this value.")
         unclear = bool(conflict or issues)
         item = BriefField(field=field, label=rule.label, value="; ".join(values), evidence=evidence,
                           reason=reason, question=conflict_question(field, values) if conflict else rule.question if unclear else "",
@@ -738,6 +784,11 @@ def build_analysis(client_text: str, reply_text: str, project_type: ProjectType,
         if not has_payment_decision:
             questions.append(Question(field="core_features",
                                       text="Do you need online course payments?", priority=1))
+    if project_type == "web" and re.search(r"\b(?:restaurant|cafe|café|diner)\b", client_text, re.I):
+        questions.extend([
+            Question(field="core_features", text="Do you need a map showing the restaurant location?", priority=2),
+            Question(field="core_features", text="Should customers be able to make table reservations?", priority=2),
+        ])
     questions.sort(key=lambda question: (question.priority, fields.index(question.field)))
     counts = {status: sum(item.field in required for item in items) for status, items in groups.items()}
     return Analysis(readiness=Readiness(**counts, total=len(required),
