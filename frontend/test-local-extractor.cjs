@@ -39,6 +39,7 @@ const bakeryReply = globalThis.BriefReadyLocal.analyse({
   reply_text: "The website should have five pages. We will provide images and written content.",
 }).analysis;
 assert.equal(bakeryReply.confirmed.find((x) => x.field === "deliverable").value, "modern bakery website");
+assert.equal(bakeryReply.confirmed.find((x) => x.field === "deliverable").evidence.some((x) => /mobile phones/i.test(x.quote)), false);
 assert.match(bakeryReply.confirmed.find((x) => x.field === "core_features").value, /online ordering/);
 
 const replacementReply = globalThis.BriefReadyLocal.analyse({

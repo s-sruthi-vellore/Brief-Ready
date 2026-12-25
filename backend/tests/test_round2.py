@@ -736,3 +736,18 @@ def test_test01_mobile_compatibility_is_separate_and_optional():
     assert compatibility.required is False
     assert result.readiness.total == 7
     assert find(result, "launch_date")[1].label == "Completion timeline"
+
+
+def test_test01_deliverable_evidence_excludes_mobile_compatibility_clause():
+    original = (
+        "I own a bakery called Sweet Treats. I want a website where customers can view cakes, "
+        "check prices and order online. I also need online payment and home delivery. "
+        "The website should work on mobile phones. My budget is ₹30,000 and I want it "
+        "completed within 20 days."
+    )
+    result = analyse(original)
+    status, deliverable = find(result, "deliverable")
+    assert status == "confirmed"
+    assert deliverable.value == "website"
+    assert all("mobile phones" not in item.statement.casefold() for item in deliverable.evidence)
+    assert any("want a website" in item.statement.casefold() for item in deliverable.evidence)
