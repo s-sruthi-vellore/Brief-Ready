@@ -16,7 +16,7 @@ const { chromium } = require("playwright");
     page.setDefaultTimeout(15000);
     page.setDefaultNavigationTimeout(15000);
     await page.goto("http://127.0.0.1:8000", { waitUntil: "networkidle" });
-    await page.waitForFunction(() => document.querySelector("#mode-note")?.innerText.includes("API"));
+    await page.waitForFunction(() => { const status = document.querySelector("#mode-note")?.innerText || ""; return status.includes("API ·") && !status.includes("offline"); });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true,
       "mobile layout should not overflow horizontally");
     const unlabeledControls = await page.locator("input, textarea, select").evaluateAll((nodes) =>
@@ -34,6 +34,8 @@ const { chromium } = require("playwright");
     await page.locator("#project-type").selectOption("web");
     await page.locator("#analyse-button").click();
     await page.waitForFunction(() => document.querySelector("#review-content .readiness"));
+    await page.getByRole("button", { name: "Edit Budget" }).waitFor({ state: "visible" });
+    await page.waitForFunction(() => { const button = document.querySelector('[aria-label="Edit Budget"]'); return button && !button.disabled; });
     assert.match(await page.locator("#questions").innerText(), /website include/i);
 
     await page.getByRole("button", { name: "Edit Budget" }).click();

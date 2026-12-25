@@ -5,6 +5,7 @@ import re
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
@@ -14,6 +15,16 @@ from .services.field_rules import project_fields
 from .services.quote_checker import build_analysis
 
 app = FastAPI(title="BriefReady API", version="1.0.0", description="Turn client messages into evidence-linked project briefs.")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://briefready-frontend-production-cc5c3c1c.up.railway.app",
+        "https://briefready-puce-one.vercel.app",
+        "https://briefready-qyruxsymj-sruthi16.vercel.app",
+    ],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
+)
 EXAMPLE_TEXT = "I need a modern bakery website with online ordering. Launch in two weeks; we can launch after two months."
 
 
