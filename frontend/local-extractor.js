@@ -2,7 +2,7 @@
 // The field patterns and templates are generated from the backend rules.
 (function () {
   "use strict";
-  const { rules, templates } = globalThis.BriefReadyRules;
+  const { rules, templates, optional_fields = [] } = globalThis.BriefReadyRules;
   const example = "I need a modern bakery website with online ordering. Launch in two weeks; we can launch after two months.";
   const normalize = (text) => text.trim().replace(/\s+/g, " ").toLowerCase();
   const projectTerms = {
@@ -136,7 +136,7 @@
 
   function analyse(body) {
     const sources = [body.client_text || "", ...(body.prior_replies || []), body.reply_text || ""];
-    const project = inferProjectType(sources, body.project_type || "web"), fields = templates[project];
+    const project = inferProjectType(sources, body.project_type || "web"), requiredFields = templates[project], fields = [...requiredFields, ...optional_fields];
     if (!fields || !body.client_text?.trim()) throw new Error("Choose a project type and enter a client message.");
     const initial = audit(body.client_text, "client", fields, project);
     const latest = { ...initial };
@@ -267,9 +267,11 @@
     }
     const groups = { confirmed: [], unclear: [], missing: [] }, changed = [];
     for (const field of fields) {
+      if (optional_fields.includes(field) && !latest[field]) continue;
       const rule = ruleFor(field, project);
       const entry = latest[field] || { state: "missing", item: { field, label: rule.label, value: "", evidence: [],
         reason: "Not specified in the source.", question: rule.question, priority: rule.priority, reviewed: false, conflict: false, verification: "missing" } };
+      entry.item.required = requiredFields.includes(field);
       groups[entry.state].push(entry.item);
       if ((reply || prior.length || Object.keys(body.reviewed_fields || {}).length) && entry.state === "confirmed" &&
           (!initial[field] || initial[field].state !== "confirmed" || initial[field].item.value !== entry.item.value)) changed.push(field);
@@ -283,7 +285,7 @@
     questions.sort((a, b) => a.priority - b.priority || fields.indexOf(a.field) - fields.indexOf(b.field));
     return { request_id: globalThis.crypto?.randomUUID?.() || `local-${Date.now()}`, project_type: project,
       client_text: body.client_text, reply_text: reply, prior_replies: prior, engine: "local",
-      analysis: { readiness: { confirmed: groups.confirmed.length, total: fields.length }, ...groups, questions, changed_fields: changed } };
+      analysis: { readiness: { confirmed: groups.confirmed.filter((item) => item.required !== false).length, total: requiredFields.length }, ...groups, questions, changed_fields: changed } };
   }
 
   globalThis.BriefReadyLocal = { analyse, example: () => analyse({ client_text: example, project_type: "web" }) };
