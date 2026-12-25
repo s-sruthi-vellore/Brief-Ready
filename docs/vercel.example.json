@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/analyse", "destination": "https://YOUR-RENDER-SERVICE.onrender.com/analyse" },
+    { "source": "/review", "destination": "https://YOUR-RENDER-SERVICE.onrender.com/review" },
+    { "source": "/example", "destination": "https://YOUR-RENDER-SERVICE.onrender.com/example" },
+    { "source": "/health", "destination": "https://YOUR-RENDER-SERVICE.onrender.com/health" }
+  ]
+}

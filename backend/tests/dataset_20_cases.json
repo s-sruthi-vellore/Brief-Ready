@@ -1,0 +1,295 @@
+[
+  {
+    "id": "S01",
+    "group": "ordinary",
+    "text": "We need a bakery website with online ordering. Launch in two weeks. Budget $5,000. We will provide all text content. The site has 5 pages. Follow brand guidelines.",
+    "confirmed": [
+      "deliverable",
+      "core_features",
+      "launch_date",
+      "budget",
+      "content_owner",
+      "page_count",
+      "design_style"
+    ],
+    "unclear": [],
+    "conflicts": []
+  },
+  {
+    "id": "S02",
+    "group": "ordinary",
+    "text": "Build a restaurant website with a booking system. Budget £3,000. Launch in four weeks. The site needs 6 pages.",
+    "confirmed": [
+      "deliverable",
+      "core_features",
+      "budget",
+      "launch_date",
+      "page_count"
+    ],
+    "unclear": [],
+    "conflicts": []
+  },
+  {
+    "id": "S03",
+    "group": "ordinary",
+    "text": "We need a portfolio website. It should have 4 pages. We will provide photos. Launch by June 10, 2027.",
+    "confirmed": [
+      "deliverable",
+      "page_count",
+      "content_owner",
+      "launch_date"
+    ],
+    "unclear": [],
+    "conflicts": []
+  },
+  {
+    "id": "S04",
+    "group": "ordinary",
+    "text": "Create a retail website with a shopping cart and online payments. Budget $8,000. Launch in six weeks. Follow brand guidelines.",
+    "confirmed": [
+      "deliverable",
+      "core_features",
+      "budget",
+      "launch_date",
+      "design_style"
+    ],
+    "unclear": [],
+    "conflicts": []
+  },
+  {
+    "id": "S05",
+    "group": "ordinary",
+    "text": "We need a web app with user login and a reporting dashboard. Budget USD 9000. Launch in eight weeks. The app has 7 pages.",
+    "confirmed": [
+      "deliverable",
+      "core_features",
+      "budget",
+      "launch_date",
+      "page_count"
+    ],
+    "unclear": [],
+    "conflicts": []
+  },
+  {
+    "id": "S06",
+    "group": "ordinary",
+    "text": "A business website with search functionality is needed. You will write text content. Launch on 2027-05-12. Budget €4,500.",
+    "confirmed": [
+      "deliverable",
+      "core_features",
+      "content_owner",
+      "launch_date",
+      "budget"
+    ],
+    "unclear": [],
+    "conflicts": []
+  },
+  {
+    "id": "S07",
+    "group": "ordinary",
+    "text": "We need a modern educational website with user registration. Launch in three weeks. The site has 8 pages. Budget $6,000.",
+    "confirmed": [
+      "deliverable",
+      "core_features",
+      "launch_date",
+      "page_count",
+      "budget"
+    ],
+    "unclear": [
+      "design_style"
+    ],
+    "conflicts": []
+  },
+  {
+    "id": "S08",
+    "group": "ordinary",
+    "text": "Build a booking website with appointment booking. We will supply images. Launch in five weeks. Budget ₹25000.",
+    "confirmed": [
+      "deliverable",
+      "core_features",
+      "content_owner",
+      "launch_date",
+      "budget"
+    ],
+    "unclear": [],
+    "conflicts": []
+  },
+  {
+    "id": "S09",
+    "group": "ordinary",
+    "text": "We need a logistics web app with real-time tracking and standard reporting. Launch in two months. We will provide logo assets. You will write all text content. Budget $10,000.",
+    "confirmed": [
+      "deliverable",
+      "core_features",
+      "launch_date",
+      "content_owner",
+      "budget"
+    ],
+    "unclear": [],
+    "conflicts": []
+  },
+  {
+    "id": "S10",
+    "group": "ordinary",
+    "text": "Create a healthcare website. It needs 3 pages and a user login. Follow design guidelines. Launch by 2027-06-01. Budget $2,500.",
+    "confirmed": [
+      "deliverable",
+      "page_count",
+      "core_features",
+      "design_style",
+      "launch_date",
+      "budget"
+    ],
+    "unclear": [],
+    "conflicts": []
+  },
+  {
+    "id": "A01",
+    "group": "adversarial",
+    "text": "We need a bakery website with online ordering. Launch in two weeks; we can launch after two months.",
+    "confirmed": [
+      "deliverable",
+      "core_features"
+    ],
+    "unclear": [
+      "launch_date"
+    ],
+    "conflicts": [
+      "launch_date"
+    ]
+  },
+  {
+    "id": "A02",
+    "group": "adversarial",
+    "text": "We need a modern restaurant website with a booking system. Launch in 3 weeks. Launch in 6 weeks.",
+    "confirmed": [
+      "deliverable",
+      "core_features"
+    ],
+    "unclear": [
+      "design_style",
+      "launch_date"
+    ],
+    "conflicts": [
+      "launch_date"
+    ]
+  },
+  {
+    "id": "A03",
+    "group": "adversarial",
+    "text": "Build a business website. Budget $4,000; budget $8,000.",
+    "confirmed": [
+      "deliverable"
+    ],
+    "unclear": [
+      "budget"
+    ],
+    "conflicts": [
+      "budget"
+    ]
+  },
+  {
+    "id": "A04",
+    "group": "adversarial",
+    "text": "Need a website with user login. Launch by June 10, 2027. Deadline June 20, 2027.",
+    "confirmed": [
+      "deliverable",
+      "core_features"
+    ],
+    "unclear": [
+      "launch_date"
+    ],
+    "conflicts": [
+      "launch_date"
+    ]
+  },
+  {
+    "id": "A05",
+    "group": "adversarial",
+    "text": "We need a portfolio website. We want 4 pages; actually 8 pages.",
+    "confirmed": [
+      "deliverable"
+    ],
+    "unclear": [
+      "page_count"
+    ],
+    "conflicts": [
+      "page_count"
+    ]
+  },
+  {
+    "id": "A06",
+    "group": "adversarial",
+    "text": "A retail website with a shopping cart. Budget USD 5000. Budget USD 7000.",
+    "confirmed": [
+      "deliverable",
+      "core_features"
+    ],
+    "unclear": [
+      "budget"
+    ],
+    "conflicts": [
+      "budget"
+    ]
+  },
+  {
+    "id": "A07",
+    "group": "adversarial",
+    "text": "We need a web app with real-time tracking. Launch in 3 weeks max, or launch in 2 months.",
+    "confirmed": [
+      "deliverable",
+      "core_features"
+    ],
+    "unclear": [
+      "launch_date"
+    ],
+    "conflicts": [
+      "launch_date"
+    ]
+  },
+  {
+    "id": "A08",
+    "group": "adversarial",
+    "text": "Build an educational website. Launch in one month. Launch in two months. Maybe modern.",
+    "confirmed": [
+      "deliverable"
+    ],
+    "unclear": [
+      "launch_date",
+      "design_style"
+    ],
+    "conflicts": [
+      "launch_date"
+    ]
+  },
+  {
+    "id": "A09",
+    "group": "adversarial",
+    "text": "We need a website with payment processing. Launch on 2027-04-05 or 2027-05-05.",
+    "confirmed": [
+      "deliverable",
+      "core_features"
+    ],
+    "unclear": [
+      "launch_date"
+    ],
+    "conflicts": [
+      "launch_date"
+    ]
+  },
+  {
+    "id": "A10",
+    "group": "adversarial",
+    "text": "Create a restaurant website. Budget £3,000; budget £6,000. We will provide photos, but you will write text content.",
+    "confirmed": [
+      "deliverable",
+      "content_owner"
+    ],
+    "unclear": [
+      "budget"
+    ],
+    "conflicts": [
+      "budget"
+    ]
+  }
+]

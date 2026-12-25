@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f7">
+  <title>BriefReady — Brief workspace</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="cached-example.js" defer></script>
+  <script src="workspace-store.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#capture">Skip to client request</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html" aria-label="BriefReady workspace home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M9 7h11l4 4v14H9z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M20 7v5h4M12.5 16l2.5 2.5 5-5m-7.5 8h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span>BriefReady<span class="brand-dot">.</span></span>
+      </a>
+      <div class="top-divider" aria-hidden="true"></div>
+      <span class="top-context">Workspace</span>
+      <div class="top-actions">
+        <p class="save-note" id="workspace-save-status" role="status" aria-live="polite">Not saved yet</p>
+        <p class="mode-note" id="mode-note" role="status"><span class="status-dot"></span> Checking workspace…</p>
+        <button class="help-button" id="local-save-toggle" type="button" aria-pressed="false">Save on this device</button>
+        <button class="help-button" id="help-open" type="button" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5.1.8c0 1.8-2.6 2.2-2.6 4M12 17h.01"/></svg><span>How it works</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <div class="eyebrow"><span class="eyebrow-line"></span> PROJECT DISCOVERY</div>
+        <h1 id="page-title">Turn requests into clear briefs.</h1>
+        <p>Capture the client’s words, review the evidence, and resolve gaps before scoping.</p>
+      </div>
+      <nav class="workflow-nav" aria-label="Workspace sections">
+        <span class="workflow-caption">WORKFLOW</span>
+        <div class="workflow-links">
+          <a href="#capture" aria-current="location"><span>01</span> Capture</a>
+          <a href="#review"><span>02</span> Review</a>
+          <a href="#clarify"><span>03</span> Clarify</a>
+        </div>
+      </nav>
+    </section>
+
+    <div id="api-notice" class="api-notice" role="alert" hidden>
+      <div><strong>Analysis could not be completed</strong><p id="api-error"></p></div>
+      <div class="notice-actions">
+        <button class="outline-button" id="retry-analysis" type="button">Retry analysis</button>
+        <button class="text-button" id="view-sample" type="button">View cached sample</button>
+      </div>
+    </div>
+    <div id="sample-notice" class="sample-notice" hidden>
+      <span id="sample-label"><strong>Cached sample</strong> · Example data for demonstration.</span>
+      <button class="text-button" id="restore-draft" type="button" hidden>Return to draft</button>
+    </div>
+
+    <div class="workspace-grid">
+      <section class="panel input-panel" id="capture" aria-labelledby="input-title" tabindex="-1">
+        <div class="panel-heading">
+          <div class="step-icon input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10l4 4v12H5zM15 4v5h4M8 13h8m-8 3h6"/></svg></div>
+          <div><div class="step-label">01 / CAPTURE</div><h2 id="input-title">Client request</h2></div>
+        </div>
+        <p class="panel-description">Add the client’s message and project type.</p>
+
+        <form id="request-form">
+          <label class="label" for="project-type">Project type</label>
+          <div class="select-wrap"><select id="project-type" name="project_type">
+            <option value="web">Web project</option><option value="mobile">Mobile app</option><option value="branding">Branding</option>
+          </select><span aria-hidden="true">⌄</span></div>
+          <div class="label-row"><label class="label" for="client-text">Original client message</label><button class="text-button" type="button" id="load-example">Load example</button></div>
+          <textarea id="client-text" name="client_text" rows="8" maxlength="12000" required aria-describedby="client-text-help char-count" placeholder="Paste a WhatsApp message, email thread, or project note here…"></textarea>
+          <div class="input-meta"><span id="client-text-help">Source stays visible for review</span><span id="char-count" role="status" aria-live="polite" aria-atomic="true">0 / 12,000</span></div>
+          <button class="primary-button" id="analyse-button" type="submit"><span class="button-spark" aria-hidden="true">✦</span><span id="analyse-label" aria-live="polite" aria-atomic="true">Analyse request</span><span class="button-arrow" aria-hidden="true">→</span></button>
+          <div class="connection-actions">
+            <button class="text-button connection-retry" id="connection-retry" type="button" hidden>Retry API connection</button>
+            <a class="connection-link" id="local-server-link" href="http://127.0.0.1:8000" hidden>Open local API workspace</a>
+          </div>
+        </form>
+        <div class="source-tip"><span class="tip-icon" aria-hidden="true">✳</span><p><strong>Keep it verbatim.</strong> Include conflicting details. They help surface decisions that need a reply.</p></div>
+      </section>
+
+      <section class="panel review-panel" id="review" aria-labelledby="review-title" tabindex="-1">
+        <div class="review-heading">
+          <div class="panel-heading">
+            <div class="step-icon review-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 5h14v15H5zM8 9l1.5 1.5L12 8m1 2h3M8 15l1.5 1.5L12 14m1 2h3"/></svg></div>
+            <div><div class="step-label">02 / REVIEW</div><h2 id="review-title">Brief review</h2></div>
+          </div>
+          <button class="outline-button" id="copy-brief" type="button" disabled><span aria-hidden="true">▤</span> Copy brief</button>
+        </div>
+        <div id="stale-notice" class="notice" hidden>Source changed. Analyse the request to refresh this brief.</div>
+        <details id="review-source" class="review-source" hidden>
+          <summary><strong>Original client message</strong><span id="source-preview"></span></summary>
+          <p id="source-full"></p>
+        </details>
+        <div id="review-content" aria-live="polite">
+          <div class="empty-state">Analyse a request to see its brief.</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel reply-panel" id="clarify" aria-labelledby="reply-title" tabindex="-1">
+      <div class="panel-heading">
+        <div class="step-icon reply-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H9l-5 4zM8 9h8m-8 3h6"/></svg></div>
+        <div><div class="step-label">03 / CLARIFY</div><h2 id="reply-title">Client reply loop</h2></div>
+      </div>
+      <div class="reply-grid">
+        <div><div class="subheading-row"><h3>Questions to send</h3><button class="outline-button" id="copy-questions" type="button" disabled><span aria-hidden="true">▤</span> Copy questions</button></div>
+          <div id="questions" class="question-list" aria-live="polite" aria-relevant="additions text"><p class="muted">Questions appear after analysis.</p></div>
+        </div>
+        <form id="reply-form">
+          <label class="label" for="reply-text">Client’s reply</label>
+          <textarea id="reply-text" rows="5" maxlength="8000" placeholder="Paste the client’s response here…" required></textarea>
+          <button class="secondary-button" id="reply-button" type="submit" disabled>Re-analyse with reply <span aria-hidden="true">→</span></button>
+          <details id="reply-history" hidden><summary>Previous replies</summary><div id="history-content"></div></details>
+        </form>
+      </div>
+      <details id="change-history" class="change-history" hidden><summary>Change history</summary><div id="change-content"></div></details>
+    </section>
+    <footer class="footer"><span>BriefReady workspace</span><span>Evidence-linked project discovery</span></footer>
+  </main>
+
+  <dialog id="edit-dialog">
+    <form id="edit-form" class="dialog-content">
+      <div class="dialog-heading"><h2 id="edit-title">Edit requirement</h2><button type="button" class="close-button" data-close="edit-dialog" aria-label="Close">×</button></div>
+      <p class="muted">A value is confirmed only when a client quote supports it. Otherwise it stays unclear.</p>
+      <label class="label" for="edit-value">Reviewed value</label>
+      <textarea id="edit-value" rows="4" maxlength="500" required></textarea>
+      <label class="label" for="edit-source">Evidence source</label>
+      <select id="edit-source"><option value="">No source selected</option></select>
+      <label class="label" for="edit-quote">Exact client quote</label>
+      <textarea id="edit-quote" rows="3" maxlength="1000" placeholder="Paste the wording that supports this value"></textarea>
+      <p id="edit-error" class="edit-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="outline-button" data-close="edit-dialog">Cancel</button><button class="primary-button" type="submit">Save reviewed value</button></div>
+    </form>
+  </dialog>
+  <dialog id="help-dialog">
+    <div class="dialog-content">
+      <div class="dialog-heading"><h2>How BriefReady works</h2><button type="button" class="close-button" data-close="help-dialog" aria-label="Close">×</button></div>
+      <ol class="help-list"><li>Paste the client’s original message and choose a project type.</li><li>Review confirmed, unclear, and missing fields alongside their source quotes.</li><li>Edit a field when you have reviewed it, or copy the questions for the client.</li><li>Paste each reply to update the brief. Newly confirmed fields are highlighted.</li></ol>
+      <p class="muted">Nothing is saved unless you choose “Save on this device”. If enabled, the brief is stored only in this browser profile, not uploaded to our server. Browser storage is not encrypted; choose “Stop saving” to clear it. In Claude mode, messages are sent to the configured provider for analysis.</p>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

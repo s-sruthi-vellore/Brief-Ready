@@ -1,0 +1,5 @@
+fastapi==0.168.3
+pydantic==2.14.4
+anthropic==0.125.0
+python-dotenv==1.2.4
+httpx==0.29.0
