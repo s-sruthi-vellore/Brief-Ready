@@ -232,7 +232,7 @@ def test_test11_hospital_long_request_preserves_features_and_resolves_conflicts(
     features = confirmed["core_features"]
     for expected in (
         "view available doctors", "consultation timings", "request appointments",
-        "doctor accounts", "view their schedules", "manage doctors", "manage patients",
+        "separate accounts", "view their schedules", "manage doctors", "manage patients",
         "manage appointments", "email notifications", "approve or reject appointment requests",
     ):
         assert expected in features.value.lower(), (expected, features.value)
