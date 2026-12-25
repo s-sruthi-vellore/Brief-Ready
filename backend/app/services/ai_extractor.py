@@ -52,6 +52,13 @@ class LocalExtractor:
                     candidate = Candidate(field="core_features", value=span.group(), quote=statement[:1000])
                     if candidate not in candidates:
                         candidates.append(candidate)
+        # Keep the patient action distinct from administrator appointment management.
+        for span in re.finditer(r"\\brequest appointments?\\b", source, re.I):
+            statement = statement_at(source, span.start(), span.end())
+            if re.search(r"\\bpatients?\\b", statement, re.I) and re.search(r"\\bshould be able to\\b", statement, re.I):
+                candidate = Candidate(field="core_features", value=span.group(), quote=statement[:1000])
+                if candidate not in candidates:
+                    candidates.append(candidate)
         return candidates[:100]
 
 
