@@ -12,7 +12,14 @@ globalThis.BriefReadyRules = {
       "label": "Core features",
       "question": "Which features or assets are required for the first release?",
       "priority": 1,
-      "pattern": "\\b(?:view cakes|browse cakes|check prices|order online|online ordering|online payments?|payment processing|home delivery|admin panels?|manage cakes(?: and prices)?|track orders?|order tracking|mobile phones?|mobile devices?|mobile[- ]friendly|real[- ]time (?:truck )?tracking|track(?:ing)? trucks in real time|standard reporting|reporting dashboard|analytics dashboard|user (?:login|registration|accounts?)|log[- ]?in|booking system|appointment booking|shopping cart|product search|add items? to (?:their|the) cart|add (?:products?|items?) to (?:their|the) cart|push notifications?|maps?|logo design|business cards?|social media templates?|menu management|search functionality|search(?: for)? (?:products?|items?)|inventory management|manage inventory|customer accounts?|file uploads?|browse products?|product browsing|add (?:items? )?to (?:the )?cart|place orders?|order placement|track deliveries|delivery tracking|order status notifications?|order confirmation notifications?|update order status|manage delivery information|delivery information management|notifications?|product management|order management|manage products|manage orders|inventory|upi|cash on delivery|card payments?|debit cards?|credit cards?)\\b",
+      "pattern": "\\b(?:view cakes|browse cakes|check prices|order online|online ordering|online payments?|payment processing|home delivery|admin panels?|manage cakes(?: and prices)?|track orders?|order tracking|real[- ]time (?:truck )?tracking|track(?:ing)? trucks in real time|standard reporting|reporting dashboard|analytics dashboard|user (?:login|registration|accounts?)|log[- ]?in|booking system|appointment booking|shopping cart|product search|add items? to (?:their|the) cart|add (?:products?|items?) to (?:their|the) cart|push notifications?|maps?|logo design|business cards?|social media templates?|menu management|search functionality|search(?: for)? (?:products?|items?)|inventory management|manage inventory|customer accounts?|file uploads?|browse products?|product browsing|add (?:items? )?to (?:the )?cart|place orders?|order placement|track deliveries|delivery tracking|order status notifications?|order confirmation notifications?|update order status|manage delivery information|delivery information management|notifications?|product management|order management|manage products|manage orders|inventory|upi|cash on delivery|card payments?|debit cards?|credit cards?)\\b",
+      "context": ""
+    },
+    "compatibility": {
+      "label": "Device compatibility",
+      "question": "Which devices or screen sizes must the website support?",
+      "priority": 2,
+      "pattern": "\\b(?:mobile phones?|mobile devices?|mobile[- ]friendly|works? on (?:mobile|phones?|tablets?)|responsive(?: design| layout| website)?|desktop and mobile|mobile and desktop)\\b",
       "context": ""
     },
     "design_style": {
@@ -23,8 +30,8 @@ globalThis.BriefReadyRules = {
       "context": ""
     },
     "launch_date": {
-      "label": "Launch date",
-      "question": "What launch date or deadline should we plan for?",
+      "label": "Completion timeline",
+      "question": "What completion date or timeline should we plan for?",
       "priority": 1,
       "pattern": "\\b(?:(?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\\s+(?:business\\s+)?(?:days?|weeks?|months?)|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)(?:,?\\s+\\d{4})?|(?:January|February|March|April|May|June|July|August|September|October|November|December)\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?)\\b",
       "context": "\\b(?:launch|deadline|deliver(?:y)?|due|finish|complet(?:e|ed|ion)|go live|go-live|release|within|by)\\b"
@@ -100,5 +107,9 @@ globalThis.BriefReadyRules = {
       "content_owner",
       "usage"
     ]
-  }
+  },
+  "optional_fields": [
+    "scope",
+    "compatibility"
+  ]
 };
