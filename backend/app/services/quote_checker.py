@@ -175,8 +175,8 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
             return False, "The duration or date is not clearly linked to the launch deadline."
     if field != "scope" and value_is_negated(statement, candidate.value):
         return False, "The surrounding statement is negated or excludes this value."
-    if re.search(r"\b(?:for example|for instance|competitor|used to|already have|currently have|existing|previous|old|last year|last month)\b", statement, re.I):
-        return False, "The statement describes an example or an existing situation."
+    if re.search(r"\b(?:for example|for instance|competitor|used to|already have|currently have|existing|previous|old|last year|last month|initially wanted|originally wanted|first wanted|initial target)\b", statement, re.I):
+        return False, "The statement describes a historical or reference value, not the current requirement."
     if field in {"deliverable", "core_features", "platform"}:
         value_span = quote_span(statement, candidate.value)
         starts_as_item = value_span and re.fullmatch(r"\s*(?:(?:a|an|the)\s+)?", statement[:value_span.start()], re.I)
@@ -284,7 +284,15 @@ def contradictory(field: str, evidence: list[Evidence]) -> bool:
         tokens = [set(value.split()) for value in values]
         return any(not (first <= second or second <= first)
                    for index, first in enumerate(tokens) for second in tokens[index + 1:])
-    if field in {"launch_date", "budget", "page_count", "platform"}:
+    if field == "launch_date":
+        # Historical alternatives in a resolving reply remain in the evidence trail,
+        # but must not compete with the explicitly selected final deadline.
+        values = {
+            comparable(field, item.value) for item in evidence
+            if item.value and item.supported and item.active
+        }
+        return len(values) > 1
+    if field in {"budget", "page_count", "platform"}:
         return len(values) > 1
     for i, first in enumerate(evidence):
         for second in evidence[i + 1:]:
@@ -351,7 +359,8 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             start = span.start() + (value_span.start() if value_span else 0)
             end = span.start() + (value_span.end() if value_span else len(span.group()))
             entry = Evidence(quote=span.group(), source=origin, reply_index=reply_index,
-                             statement=statement_at(source, start, end), value=candidate.value, supported=valid)
+                             statement=statement_at(source, start, end), value=candidate.value,
+                             supported=valid, active=not reference_context)
             if entry not in evidence:
                 evidence.append(entry)
             excluded = value_is_negated(entry.statement, entry.value)
@@ -362,7 +371,8 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             )
             reference_context = bool(re.search(
                 r"\b(?:for example|for instance|competitor|reference (?:store|site|website)|"
-                r"used to|already have|currently have|existing|previous|old|last year|last month)\b",
+                r"used to|already have|currently have|existing|previous|old|last year|last month|"
+                r"initially wanted|originally wanted|first wanted|initial target)\b",
                 entry.statement, re.I,
             ))
             excluded_platform = field == "platform" and value_is_negated(entry.statement, entry.value)
@@ -376,7 +386,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                     values = [value for value in values
                               if not set(normalize(value).split()) < candidate_words]
                 values.append(candidate.value)
-            if not valid:
+            if not valid and not reference_context:
                 # A separately excluded platform (for example, "iOS bilkul nahi")
                 # must not downgrade another explicitly requested platform.
                 if not (field == "platform" and value_is_negated(entry.statement, entry.value)):
