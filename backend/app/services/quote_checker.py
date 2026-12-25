@@ -124,8 +124,8 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
     patient_appointment_request = (
         field == "core_features"
         and normalize(candidate.value) == "request appointments"
-        and bool(re.search(r"\\bpatients?\\b", statement_for_candidate, re.I))
-        and bool(re.search(r"\\bshould be able to\\b", statement_for_candidate, re.I))
+        and bool(re.search(r"\bpatients?\b", statement_for_candidate, re.I))
+        and bool(re.search(r"\bshould be able to\b", statement_for_candidate, re.I))
     )
     if not exact_field and not explicit_feature and not patient_appointment_request:
         return False, "The cited wording does not establish this field."
