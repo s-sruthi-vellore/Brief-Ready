@@ -383,8 +383,8 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             excluded = value_is_negated(statement, candidate.value) or (
                 field == "core_features"
                 and bool(re.search(
-                    r"\\b(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\\s+"
-                    r"(?:want|need|require|include|support|offer|provide)\\b",
+                    r"\b(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\s+"
+                    r"(?:want|need|require|include|support|offer|provide)\b",
                     statement, re.I,
                 ))
             )
@@ -442,9 +442,9 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             # Detect it from the raw source as a fallback so it cannot vanish
             # when candidate quote segmentation loses the negating words.
             negative_only = re.search(
-                r"\\b(?:(?:I|we|they)\\s+)?(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\\s+"
-                r"(?:need|want|require|include|support|offer|provide)\\s+"
-                r"(online ordering|online payments?)\\b",
+                r"\b(?:(?:I|we|they)\s+)?(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\s+"
+                r"(?:need|want|require|include|support|offer|provide)\s+"
+                r"(online ordering|online payments?)\b",
                 source, re.I,
             )
             if negative_only:
@@ -488,8 +488,8 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             # missing field: retain its evidence and ask the client to confirm scope.
             if evidence and not values and any(
                 not entry.supported and bool(re.search(
-                    r"\\b(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\\s+"
-                    r"(?:want|need|require|include|support|offer|provide)\\b",
+                    r"\b(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\s+"
+                    r"(?:want|need|require|include|support|offer|provide)\b",
                     entry.statement, re.I,
                 ))
                 for entry in evidence
