@@ -660,3 +660,60 @@ def test_tentative_payment_does_not_downgrade_separate_confirmed_features():
         evidence.value == "UPI" and not evidence.supported
         for evidence in features.evidence
     )
+
+
+def test_test01_bakery_request_and_reply_extracts_and_merges_requirements():
+    original = (
+        "I own a bakery called Sweet Treats. I want a website where customers can view cakes, "
+        "check prices and order online. I also need online payment and home delivery. "
+        "The website should work on mobile phones. My budget is ₹30,000 and I want it "
+        "completed within 20 days."
+    )
+    reply = (
+        "Yes, I need an admin panel to manage cakes and prices. Customers should also be able "
+        "to track orders. Use a pink and white theme with a simple design."
+    )
+    extractor = LocalExtractor()
+    result = build_analysis(
+        original, reply, "web",
+        extractor.extract(original, "web"),
+        extractor.extract(reply, "web"),
+        {},
+    )
+
+    status, deliverable = find(result, "deliverable")
+    assert status == "confirmed" and "website" in deliverable.value.casefold()
+
+    status, features = find(result, "core_features")
+    assert status == "confirmed", features.reason
+    feature_text = features.value.casefold()
+    for expected in (
+        "view cakes", "check prices", "order online", "online payment",
+        "home delivery", "mobile phones", "admin panel",
+        "manage cakes and prices", "track orders",
+    ):
+        assert expected in feature_text, expected
+
+    status, launch = find(result, "launch_date")
+    assert status == "confirmed", launch.reason
+    assert "20 days" in launch.value.casefold()
+    assert any(item.source == "client" and item.active for item in launch.evidence)
+
+    status, budget = find(result, "budget")
+    assert status == "confirmed" and "30,000" in budget.value
+
+    status, design = find(result, "design_style")
+    assert status == "confirmed", design.reason
+    assert "pink and white theme" in design.value.casefold()
+    assert "simple design" in design.value.casefold()
+    assert any(item.source == "reply" and item.active for item in design.evidence)
+
+    # The reply adds features; it must not replace original client requirements.
+    assert any(item.source == "client" and item.active and "home delivery" in item.statement.casefold()
+               for item in features.evidence)
+    assert any(item.source == "reply" and item.active and "track orders" in item.statement.casefold()
+               for item in features.evidence)
+    assert "core_features" in result.changed_fields
+    assert "design_style" in result.changed_fields
+    assert any(change.field == "design_style" and change.previous_status == "missing"
+               and change.status == "confirmed" for change in result.history)
