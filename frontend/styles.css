@@ -160,6 +160,7 @@ textarea::placeholder { color: #687b82; }
 
 /* Brief review and evidence */
 .review-heading { margin-bottom: 18px; }
+.review-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 7px; }
 .outline-button { padding: 8px 11px; font-size: 12px; }
 .outline-button span { font-size: 15px; line-height: 1; }
 .readiness { position: relative; isolation: isolate; overflow: hidden; border-radius: 12px; padding: 16px 17px 15px; color: white; background: linear-gradient(110deg, #103e36, #0a5b49); border: 1px solid #0b5545; }
