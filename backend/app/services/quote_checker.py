@@ -375,7 +375,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             ignored_reference = reference_context or historical_deadline
             entry = Evidence(quote=span.group(), source=origin, reply_index=reply_index,
                              statement=statement, value=candidate.value,
-                             supported=valid, active=not ignored_reference)
+                             supported=valid, active=not historical_deadline)
             if entry not in evidence:
                 evidence.append(entry)
             excluded = value_is_negated(entry.statement, entry.value)
@@ -385,7 +385,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 and re.search(r"\b(?:later|in the future|future release|phase two|phase 2)\b", entry.statement, re.I)
             )
             excluded_platform = field == "platform" and value_is_negated(entry.statement, entry.value)
-            if value_span and candidate.value not in values and not future_addition and not ignored_reference and not excluded_platform:
+            if value_span and candidate.value not in values and not future_addition and not reference_context and not historical_deadline and not excluded_platform:
                 if field == "deliverable":
                     candidate_words = set(normalize(candidate.value).split())
                     # Keep the most informative wording when an extractor also returns
@@ -395,7 +395,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                     values = [value for value in values
                               if not set(normalize(value).split()) < candidate_words]
                 values.append(candidate.value)
-            if not valid and not ignored_reference:
+            if not valid and not reference_context and not historical_deadline:
                 # A separately excluded platform (for example, "iOS bilkul nahi")
                 # must not downgrade another explicitly requested platform.
                 if not (field == "platform" and value_is_negated(entry.statement, entry.value)):
