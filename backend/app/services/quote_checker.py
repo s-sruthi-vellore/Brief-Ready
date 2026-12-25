@@ -385,7 +385,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 and re.search(r"\b(?:later|in the future|future release|phase two|phase 2)\b", entry.statement, re.I)
             )
             excluded_platform = field == "platform" and value_is_negated(entry.statement, entry.value)
-            if value_span and candidate.value not in values and not future_addition and not reference_context and not historical_deadline and not excluded_platform:
+            if value_span and candidate.value not in values and not future_addition and not reference_context and not historical_deadline and not excluded_platform and not (field == "core_features" and excluded):
                 if field == "deliverable":
                     candidate_words = set(normalize(candidate.value).split())
                     # Keep the most informative wording when an extractor also returns
@@ -395,7 +395,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                     values = [value for value in values
                               if not set(normalize(value).split()) < candidate_words]
                 values.append(candidate.value)
-            if not valid and not historical_deadline:
+            if not valid and not historical_deadline and not (field == "core_features" and excluded):
                 # Historical deadline mentions remain visible without reopening a
                 # resolved conflict. Other unsupported references (competitors,
                 # existing/reference stores) must keep the field unclear rather
@@ -455,7 +455,8 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
         elif issues:
             reason = issues[0]
         else:
-            reason = "The cited statement directly supports this value."
+            excluded_values = list(dict.fromkeys(entry.value for entry in evidence if field == "core_features" and entry.value and value_is_negated(entry.statement, entry.value)))
+            reason = ("The cited statement directly supports this value. Explicitly excluded by the client: " + "; ".join(excluded_values) + "." if excluded_values else "The cited statement directly supports this value.")
         unclear = bool(conflict or issues)
         item = BriefField(field=field, label=rule.label, value="; ".join(values), evidence=evidence,
                           reason=reason, question=conflict_question(field, values) if conflict else rule.question if unclear else "",
