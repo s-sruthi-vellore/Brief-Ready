@@ -137,11 +137,11 @@ assert.equal(ambiguousType.project_type, "web");
 const bakeryTest01 = globalThis.BriefReadyLocal.analyse({
   client_text: "I own a bakery called Sweet Treats. I want a website where customers can view cakes, check prices and order online. I also need online payment and home delivery. The website should work on mobile phones. My budget is ₹30,000 and I want it completed within 20 days.",
   project_type: "web",
-  reply_text: "Yes, I need an admin panel to manage cakes and prices. Customers should also be able to track orders. Use a pink and white theme with a simple design.",
+  reply_text: "Yes, I need an admin panel to manage cakes and prices. Customers should also be able to track their orders. Use a pink and white theme with a simple design.",
 }).analysis;
 const bakeryFeatures = bakeryTest01.confirmed.find((x) => x.field === "core_features");
 assert.ok(bakeryFeatures, "bakery core features should be confirmed");
-for (const feature of ["view cakes", "check prices", "order online", "online payment", "home delivery", "admin panel", "manage cakes and prices", "track orders"]) {
+for (const feature of ["view cakes", "check prices", "order online", "online payment", "home delivery", "admin panel", "manage cakes and prices", "track (?:their )?orders"]) {
   assert.match(bakeryFeatures.value.toLowerCase(), new RegExp(feature), feature);
 }
 const bakeryCompatibility = bakeryTest01.confirmed.find((x) => x.field === "compatibility");
@@ -157,7 +157,7 @@ assert.ok(bakeryDesign, "reply should confirm the design style");
 assert.match(bakeryDesign.value.toLowerCase(), /pink and white theme/);
 assert.match(bakeryDesign.value.toLowerCase(), /simple design/);
 assert.ok(bakeryFeatures.evidence.some((x) => x.source === "client" && /home delivery/i.test(x.quote)));
-assert.ok(bakeryFeatures.evidence.some((x) => x.source === "reply" && /track orders/i.test(x.quote)));
+assert.ok(bakeryFeatures.evidence.some((x) => x.source === "reply" && /track their orders/i.test(x.quote)));
 assert.ok(bakeryDesign.evidence.some((x) => x.source === "reply"));
 assert.ok(bakeryTest01.changed_fields.includes("core_features"));
 assert.ok(bakeryTest01.changed_fields.includes("design_style"));
