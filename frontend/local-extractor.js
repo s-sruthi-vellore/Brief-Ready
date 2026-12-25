@@ -97,10 +97,9 @@
         if (!quote || quote.length > 500) continue;
         const start = source.indexOf(quote);
         const sentence = sentenceAt(source, start, start + quote.length);
-        const clauseStart = Math.max(source.lastIndexOf(".", start - 1), source.lastIndexOf("!", start - 1), source.lastIndexOf("?", start - 1), source.lastIndexOf(";", start - 1), source.lastIndexOf("\n", start - 1)) + 1;
-        const clausePrefix = source.slice(clauseStart, start);
-        const explicitDeliverableRequest = /\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|would like|looking for)\b\s+(?:[\w'-]+\s+){0,5}$/i.test(clausePrefix);
-        if (field === "deliverable" && !explicitDeliverableRequest) continue;
+        const compatibilityOnly = field === "deliverable" &&
+          /\b(?:the|this|our|your)\s+(?:website|web site|site)\s+(?:should|must|needs?\s+to|has\s+to)\s+work\b/i.test(sentence);
+        if (compatibilityOnly) continue;
         else if (rule.context && !new RegExp(rule.context, "i").test(sentence)) issues.push("The surrounding text does not establish this field.");
         else if (/\b(?:maybe|perhaps|might|not|no|without|remove|cancel|exclude|don['’]t|undecided|either)\b/i.test(sentence)) issues.push("The surrounding statement is tentative or negated.");
         else if (sentence.trim().endsWith("?") || /^\s*(?:can you|could you|would you|will you|do you|did you|what|which|who|where|when|how|should we)\b/i.test(sentence)) issues.push("This is a question, not a confirmed client requirement.");
@@ -117,6 +116,7 @@
           values.push(quote);
         }
       }
+      if (!values.length) continue;
       if (!values.length) continue;
       const distinctValues = [...new Set(values.map((value) => comparable(field, value)))];
       const deliverableConflict = field === "deliverable" && distinctValues.some((value, index) =>
