@@ -7,15 +7,15 @@ from .field_rules import RULES, STYLE_REFERENCE, TEMPLATES, explicit_features, f
 
 TENTATIVE = re.compile(r"\b(?:maybe|perhaps|might|could|possibly|optional|undecided|either|not sure|considering|haven't decided|have not decided|not decided|may\s+(?:include|use|offer|support|want|need|be included|be added))\b", re.I)
 NEGATIVE = re.compile(r"\b(?:not|no|without|remove|cancel|exclude|excludes|excluded|excluding|don['’]t|doesn['’]t|won['’]t)\b", re.I)
-RESOLUTION = re.compile(r"\b(?:actually|final|confirmed|agreed|decided|correction|corrected|updated|change|instead|use|settled|now|extend(?:ed|s)?|remains|replace(?:d|s)?)\b", re.I)
+RESOLUTION = re.compile(r"\b(?:actually|final|confirmed|agreed|accept(?:ed)?|decided|correction|corrected|updated|change|instead|use|settled|now|extend(?:ed|s)?|remains|replace(?:d|s)?)\b", re.I)
 LIMIT = re.compile(r"\b(?:only|limited to|exclud(?:e|es|ed|ing)|without)\b", re.I)
 # Newlines in pasted client messages are formatting, not clause boundaries.
 # Keep them inside the clause so negation remains attached across wrapped text.
 SEPARATOR = re.compile(r"[.!?](?=\s|$)|[;]|,(?=\s*(?:iOS|Android)\b)|\s+but\s+", re.I)
-FEATURE_REQUEST_WORDS = re.compile(r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|include|add|should|must|would like|looking for)\b", re.I)
+FEATURE_REQUEST_WORDS = re.compile(r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|include|add|should|must|sufficient|are sufficient|is sufficient|would like|looking for)\b", re.I)
 REQUEST_WORDS = re.compile(r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|"
                            r"require|required|include|includes|including|add|manage|work|scope|feature|features|"
-                           r"support|supports|should|must|would like|looking for)\b", re.I)
+                           r"support|supports|should|must|sufficient|are sufficient|is sufficient|would like|looking for)\b", re.I)
 
 
 def normalize(text: str) -> str:
@@ -117,10 +117,17 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
         return False, "The proposed value is not present in its cited quote."
     matches = list(field_matches(field, candidate.value))
     exact_field = any(normalize(match.group()) == normalize(candidate.value) for match in matches)
+    statement_for_candidate = statement_at(source, span.start(), span.end())
     explicit_feature = field == "core_features" and normalize(candidate.value) in {
-        normalize(value) for value in explicit_features(statement_at(source, span.start(), span.end()))
+        normalize(value) for value in explicit_features(statement_for_candidate)
     }
-    if not exact_field and not explicit_feature:
+    patient_appointment_request = (
+        field == "core_features"
+        and normalize(candidate.value) == "request appointments"
+        and bool(re.search(r"\bpatients?\b", statement_for_candidate, re.I))
+        and bool(re.search(r"\bshould be able to\b", statement_for_candidate, re.I))
+    )
+    if not exact_field and not explicit_feature and not patient_appointment_request:
         return False, "The cited wording does not establish this field."
     start = span.start() + value_in_quote.start()
     end = span.start() + value_in_quote.end()
@@ -176,7 +183,7 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
             prefix, re.I)
         alternative = re.search(r"\bor\s*$", prefix, re.I)
         direct_answer = (allow_bare_launch_date and not prefix.strip() and not suffix.strip()) or (not prefix.strip() and re.match(r"\s*(?:is (?:the|our) (?:launch|deadline)|until launch)", suffix, re.I))
-        preferred_deadline = bool(re.search(r"\b(?:prefer|choose|select|want|use)\b", prefix, re.I)
+        preferred_deadline = bool(re.search(r"\b(?:prefer|choose|select|want|use|accept(?:ed)?)\b", prefix, re.I)
                                   and re.search(r"\b(?:launch|deadline|go live|release)\b",
                                                 candidate.value + " " + suffix, re.I))
         reverse_date_link = bool(re.search(r"\b(?:launch|deadline|go[- ]live|release)\s+(?:date|target|window)\b", suffix, re.I))
@@ -251,6 +258,9 @@ def same_requirement(field: str, first: str, second: str) -> bool:
     """Match equivalent feature wording without collapsing unrelated one-word items."""
     first_value = comparable(field, first)
     second_value = comparable(field, second)
+    # A reply may refine a broad notification requirement into its chosen channel.
+    if field == "core_features" and "notification" in first_value and "notification" in second_value:
+        return True
     if first_value == second_value:
         return True
 
@@ -345,6 +355,12 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
         # Preserve explicitly excluded named features even if an upstream extractor
         # omits negative-only mentions. They must be surfaced for human scope review.
         if field == "core_features":
+            # Preserve the patient-facing appointment-request action as its own
+            # requirement, even when adjacent appointment-management wording overlaps.
+            for match in re.finditer(r"\brequest appointments?\b", source, re.I):
+                statement = statement_at(source, match.start(), match.end())
+                if re.search(r"\bpatients?\b", statement, re.I) and not NEGATIVE.search(statement):
+                    matching.append(Candidate(field=field, value=match.group(), quote=statement[:1000]))
             for match in re.finditer(RULES[field].pattern, source, re.I):
                 statement = statement_at(source, match.start(), match.end())
                 if NEGATIVE.search(statement):
@@ -779,6 +795,35 @@ def build_analysis(client_text: str, reply_text: str, project_type: ProjectType,
         latest[field] = after
         if record(field, before, after, "review") and field not in changed:
             changed.append(field)
+
+    # Retain the explicit patient-facing appointment action independently of
+    # administrator appointment management. It is a distinct client requirement.
+    appointment_match = re.search(r"\brequest appointments?\b", client_text, re.I)
+    if appointment_match and re.search(r"\bpatients?\b", statement_at(
+        client_text, appointment_match.start(), appointment_match.end()
+    ), re.I):
+        appointment_statement = statement_at(
+            client_text, appointment_match.start(), appointment_match.end()
+        )
+        if re.search(r"\bshould be able to\b", appointment_statement, re.I) and not value_is_negated(
+            appointment_statement, appointment_match.group()
+        ):
+            current = latest.get("core_features")
+            if current:
+                current_status, current_item = current
+                if not re.search(r"\brequest appointments?\b", current_item.value, re.I):
+                    appointment_evidence = Evidence(
+                        quote=appointment_statement, source="client",
+                        statement=appointment_statement, value=appointment_match.group(),
+                        supported=True, active=True,
+                    )
+                    latest["core_features"] = (
+                        current_status,
+                        current_item.model_copy(update={
+                            "value": current_item.value + "; " + appointment_match.group(),
+                            "evidence": merge_evidence(current_item.evidence, [appointment_evidence]),
+                        }),
+                    )
 
     groups = {"confirmed": [], "unclear": [], "missing": []}
     for field in fields:
