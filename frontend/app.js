@@ -183,7 +183,10 @@ function isStale() {
 }
 
 function evidenceDisplayKey(evidence) {
-  return String(evidence?.statement || evidence?.quote || "")
+  const sourceKey = evidence?.source === "reply"
+    ? `reply:${evidence.reply_index ?? 0}`
+    : "client";
+  const textKey = String(evidence?.statement || evidence?.quote || "")
     .normalize("NFKC")
     .replace(/[\u200B-\u200D\uFEFF]/g, "")
     .replace(/[\u00A0\u2007\u202F]/g, " ")
@@ -194,6 +197,9 @@ function evidenceDisplayKey(evidence) {
     .replace(/[.,;:!?]+$/g, "")
     .trim()
     .toLocaleLowerCase();
+  // Keep identical wording from genuinely different client messages as separate
+  // provenance, but collapse repeated candidates from the same source message.
+  return textKey ? `${sourceKey}\u0000${textKey}` : "";
 }
 
 function uniqueEvidenceForDisplay(evidence) {
