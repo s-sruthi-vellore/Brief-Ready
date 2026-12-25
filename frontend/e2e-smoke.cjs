@@ -107,7 +107,12 @@ const { chromium } = require("playwright");
     });
     assert.equal(bakeryReplyHitTarget, "reply-button",
       "reply button must be the topmost hit target after mobile scrolling");
-    await bakeryReplyButton.click();
+    const bakeryReplyBox = await bakeryReplyButton.boundingBox();
+    assert.ok(bakeryReplyBox, "reply button should have a visible mobile hit area");
+    await bakeryPage.mouse.click(
+      bakeryReplyBox.x + bakeryReplyBox.width / 2,
+      bakeryReplyBox.y + bakeryReplyBox.height / 2
+    );
     await bakeryPage.waitForFunction(() =>
       [...document.querySelectorAll(".field-card .field-value")].some((node) => node.textContent.includes("pink and white theme"))
     );
