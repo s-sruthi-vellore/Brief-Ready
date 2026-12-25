@@ -210,3 +210,42 @@ def test_exclusion_note_deduplicates_case_variants_across_replies():
     features = next(item for item in analysis.confirmed if item.field == "core_features")
     assert features.reason.count("online ordering") == 1
     assert features.reason.count("online payments") == 1
+
+def test_test11_hospital_long_request_preserves_features_and_resolves_conflicts():
+    original = (
+        "We are planning to develop a hospital management website. Patients should be able to view available doctors, "
+        "check consultation timings and request appointments. Doctors should have separate accounts where they can "
+        "view their schedules. Administrators should be able to manage doctors, patients and appointments. We also "
+        "want a notification system. The website should be accessible on mobile devices. Our initial budget is "
+        "₹2 lakh, but the management team has suggested keeping the project below ₹1.5 lakh. We would prefer "
+        "delivery within 60 days, although 90 days might be acceptable. We have not decided whether online payments "
+        "are necessary."
+    )
+    reply = (
+        "The final budget is ₹1.5 lakh. We can accept a 90-day deadline. Online payments are not required for "
+        "the first version. Email notifications are sufficient. Doctors should be able to approve or reject "
+        "appointment requests."
+    )
+    analysis = analyse(original, reply)
+    confirmed = {item.field: item for item in analysis.confirmed}
+    unclear = {item.field: item for item in analysis.unclear}
+    features = confirmed["core_features"]
+    for expected in (
+        "view available doctors", "consultation timings", "request appointments",
+        "doctor accounts", "view their schedules", "manage doctors", "manage patients",
+        "manage appointments", "email notifications", "approve or reject appointment requests",
+    ):
+        assert expected in features.value.lower(), (expected, features.value)
+    assert "notification system" not in features.value.lower()
+    assert "online payment" not in features.value.lower()
+    assert "₹1.5 lakh" in confirmed["budget"].value
+    assert confirmed["launch_date"].value == "90 days"
+    assert "launch_date" not in unclear
+    assert any(e.source == "client" and not e.active and "60 days" in e.value
+               for e in confirmed["launch_date"].evidence)
+    assert any(e.source == "reply" and e.active and "90-day" in e.value
+               for e in confirmed["launch_date"].evidence)
+    assert any("online payments" in e.value.lower() and not e.supported
+               for e in features.evidence)
+    assert analysis.readiness.confirmed >= 4
+\n
