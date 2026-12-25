@@ -345,6 +345,8 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 continue
             valid, reason = supported(field, candidate, source, span,
                                       allow_bare_launch_date=allow_bare_launch_date and field == "launch_date")
+            if field == "deliverable" and reason == "The statement refers to an existing deliverable rather than requesting one.":
+                continue
             value_span = quote_span(span.group(), candidate.value)
             start = span.start() + (value_span.start() if value_span else 0)
             end = span.start() + (value_span.end() if value_span else len(span.group()))
