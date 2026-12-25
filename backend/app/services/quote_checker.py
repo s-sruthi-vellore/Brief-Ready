@@ -93,6 +93,13 @@ def value_is_negated(statement: str, value: str) -> bool:
         r"(?:need|want|require|include|use|support)\s+(?:a\s+|an\s+|the\s+)?$",
         prefix,
         re.I,
+    ) or re.search(
+        # Carry a negative request across coordinated feature lists:
+        # "do not want online ordering or online payments".
+        r"\b(?:do|does|did|will|would|should)\s+not\s+"
+        r"(?:need|want|require|include|use|support)\b[^.!?]*\b(?:and|or)\s*$",
+        prefix,
+        re.I,
     )
     return bool(
         negative_before_value
@@ -379,6 +386,11 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             if entry not in evidence:
                 evidence.append(entry)
             excluded = value_is_negated(entry.statement, entry.value)
+            if field == "core_features" and excluded:
+                valid = False
+                reason = "The source explicitly excludes this feature."
+                entry = entry.model_copy(update={"supported": False})
+                evidence[-1] = entry
             future_addition = bool(
                 field == "core_features"
                 and TENTATIVE.search(entry.statement)
@@ -444,7 +456,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 ]
             # A negative-only feature is still an unresolved decision, not a
             # missing field: retain its evidence and ask the client to confirm scope.
-            if evidence and not any(entry.supported for entry in evidence) and all(
+            if evidence and not values and all(
                 value_is_negated(entry.statement, entry.value) for entry in evidence
             ):
                 issues.append("The source explicitly excludes this feature; confirm whether it is out of scope.")
