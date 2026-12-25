@@ -175,8 +175,12 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
             return False, "The duration or date is not clearly linked to the launch deadline."
     if field != "scope" and value_is_negated(statement, candidate.value):
         return False, "The surrounding statement is negated or excludes this value."
-    if re.search(r"\b(?:for example|for instance|competitor|used to|already have|currently have|existing|previous|old|last year|last month|initially wanted|originally wanted|first wanted|initial target)\b", statement, re.I):
-        return False, "The statement describes a historical or reference value, not the current requirement."
+    if re.search(r"\b(?:for example|for instance|competitor|used to|already have|currently have|existing|previous|old|last year|last month)\b", statement, re.I):
+        return False, "The statement describes an example or an existing situation."
+    if field == "launch_date" and re.search(
+        r"\b(?:initially wanted|originally wanted|first wanted|initial target)\b", statement, re.I
+    ):
+        return False, "The statement describes a historical deadline, not the current requirement."
     if field in {"deliverable", "core_features", "platform"}:
         value_span = quote_span(statement, candidate.value)
         starts_as_item = value_span and re.fullmatch(r"\s*(?:(?:a|an|the)\s+)?", statement[:value_span.start()], re.I)
@@ -361,13 +365,17 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             statement = statement_at(source, start, end)
             reference_context = bool(re.search(
                 r"\b(?:for example|for instance|competitor|reference (?:store|site|website)|"
-                r"used to|already have|currently have|existing|previous|old|last year|last month|"
-                r"initially wanted|originally wanted|first wanted|initial target)\b",
+                r"used to|already have|currently have|existing|previous|old|last year|last month)\b",
                 statement, re.I,
             ))
+            historical_deadline = field == "launch_date" and bool(re.search(
+                r"\b(?:initially wanted|originally wanted|first wanted|initial target)\b",
+                statement, re.I,
+            ))
+            ignored_reference = reference_context or historical_deadline
             entry = Evidence(quote=span.group(), source=origin, reply_index=reply_index,
                              statement=statement, value=candidate.value,
-                             supported=valid, active=not reference_context)
+                             supported=valid, active=not ignored_reference)
             if entry not in evidence:
                 evidence.append(entry)
             excluded = value_is_negated(entry.statement, entry.value)
@@ -377,7 +385,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 and re.search(r"\b(?:later|in the future|future release|phase two|phase 2)\b", entry.statement, re.I)
             )
             excluded_platform = field == "platform" and value_is_negated(entry.statement, entry.value)
-            if value_span and candidate.value not in values and not future_addition and not reference_context and not excluded_platform:
+            if value_span and candidate.value not in values and not future_addition and not ignored_reference and not excluded_platform:
                 if field == "deliverable":
                     candidate_words = set(normalize(candidate.value).split())
                     # Keep the most informative wording when an extractor also returns
@@ -387,7 +395,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                     values = [value for value in values
                               if not set(normalize(value).split()) < candidate_words]
                 values.append(candidate.value)
-            if not valid and not reference_context:
+            if not valid and not ignored_reference:
                 # A separately excluded platform (for example, "iOS bilkul nahi")
                 # must not downgrade another explicitly requested platform.
                 if not (field == "platform" and value_is_negated(entry.statement, entry.value)):
