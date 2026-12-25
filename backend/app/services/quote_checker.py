@@ -9,7 +9,9 @@ TENTATIVE = re.compile(r"\b(?:maybe|perhaps|might|could|possibly|optional|undeci
 NEGATIVE = re.compile(r"\b(?:not|no|without|remove|cancel|exclude|excludes|excluded|excluding|don['’]t|doesn['’]t|won['’]t)\b", re.I)
 RESOLUTION = re.compile(r"\b(?:actually|final|confirmed|agreed|decided|correction|corrected|updated|change|instead|use|settled|now|extend(?:ed|s)?|remains|replace(?:d|s)?)\b", re.I)
 LIMIT = re.compile(r"\b(?:only|limited to|exclud(?:e|es|ed|ing)|without)\b", re.I)
-SEPARATOR = re.compile(r"[.!?](?=\s|$)|[;\n]|,(?=\s*(?:iOS|Android)\b)|\s+but\s+", re.I)
+# Newlines in pasted client messages are formatting, not clause boundaries.
+# Keep them inside the clause so negation remains attached across wrapped text.
+SEPARATOR = re.compile(r"[.!?](?=\s|$)|[;]|,(?=\s*(?:iOS|Android)\b)|\s+but\s+", re.I)
 FEATURE_REQUEST_WORDS = re.compile(r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|include|add|should|must|would like|looking for)\b", re.I)
 REQUEST_WORDS = re.compile(r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|"
                            r"require|required|include|includes|including|add|manage|work|scope|feature|features|"
