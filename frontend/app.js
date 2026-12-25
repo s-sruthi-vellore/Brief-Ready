@@ -257,7 +257,7 @@ function fieldCard(item, group) {
   const seen = new Set();
   item.evidence.forEach((evidence) => {
     const displayText = (evidence.statement || evidence.quote).normalize("NFKC").replace(/[“”‘’]/g, "'").replace(/\s+/g, " ").replace(/[.,;:!?]+$/g, "").trim().toLocaleLowerCase();
-    const key = `${evidence.source}:${evidence.reply_index ?? ""}:${displayText}`;
+    const key = displayText;
     if (seen.has(key)) return;
     seen.add(key);
     const quote = element("button", "quote");
