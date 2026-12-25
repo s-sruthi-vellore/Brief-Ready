@@ -966,3 +966,29 @@ def test_pdf_test03_conflicting_deadlines_resolve_to_explicit_final_reply():
         and change.value == "45 days"
         for change in result.history
     )
+
+
+
+def test_pdf_test03_ecommerce_extracts_product_listings_and_customer_login():
+    original = (
+        "I need an e-commerce website for my clothing store. It should have product listings, "
+        "customer login and online payments. I want it launched within 10 days. "
+        "However, our marketing team says the launch should happen after 45 days."
+    )
+    reply = (
+        "The final deadline is 45 days. We initially wanted 10 days, "
+        "but we have decided to allow more development time."
+    )
+
+    result = analyse(original, reply)
+    status, features = find(result, "core_features")
+    assert status == "confirmed", features.reason
+    feature_text = features.value.casefold()
+    assert "product listings" in feature_text
+    assert "customer login" in feature_text
+    assert "online payment" in feature_text
+
+    status, timeline = find(result, "launch_date")
+    assert status == "confirmed"
+    assert timeline.value == "45 days"
+    assert result.readiness.confirmed == 3
