@@ -612,10 +612,18 @@ def merge_reply(field: str, previous, update):
         ))
         if active_values:
             has_unresolved = bool(tentative_values)
-            explicit_exclusions = list(dict.fromkeys(
-                entry.value for entry in combined
-                if entry.value and value_is_negated(entry.statement, entry.value)
-            ))
+            # Evidence may repeat the same exclusion across the original request
+            # and later replies, sometimes with different capitalization. Keep one
+            # display value per normalized phrase while preserving first-seen wording.
+            explicit_exclusions = []
+            seen_exclusions = set()
+            for entry in combined:
+                if not entry.value or not value_is_negated(entry.statement, entry.value):
+                    continue
+                key = normalize(entry.value)
+                if key not in seen_exclusions:
+                    seen_exclusions.add(key)
+                    explicit_exclusions.append(entry.value)
             exclusion_note = (
                 " Explicitly excluded by the client: "
                 + "; ".join(explicit_exclusions)
