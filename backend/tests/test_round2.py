@@ -1012,4 +1012,4 @@ def test_hospital_budget_without_rendered_currency_symbol_and_final_reply_resolv
 
     status, timeline = find(result, "launch_date")
     assert status == "confirmed", timeline.reason
-    assert "90 days" in timeline.value.casefold()
+    assert timeline.value.casefold().replace("-", " ") in {"90 days", "90 day"}
