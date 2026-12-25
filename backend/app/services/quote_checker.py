@@ -193,6 +193,16 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
         )
         if field == "core_features" and not feature_request and not included_with_deliverable:
             return False, "The statement describes a feature but does not request or require it."
+        if field == "deliverable":
+            # A later constraint such as "The website should work on mobile phones"
+            # refers to an already-mentioned deliverable; it is not a fresh deliverable request.
+            prefix = statement[:value_span.start()] if value_span else ""
+            explicit_deliverable_request = re.search(
+                r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|would like|looking for)\b(?:[\w'-]+\s+){0,5}$",
+                prefix, re.I,
+            )
+            if not explicit_deliverable_request:
+                return False, "The statement refers to an existing deliverable rather than requesting one."
         if not request_word and not starts_as_item and not fragment:
             return False, "The statement does not clearly request this requirement."
     if field == "design_style" and not STYLE_REFERENCE.search(candidate.value):
