@@ -241,6 +241,7 @@ function updateControls() {
   $("analyse-button").disabled = state.busy || !$("client-text").value.trim();
   $("load-example").disabled = state.busy;
   $("copy-brief").disabled = state.busy || !analysis || stale;
+  $("refresh-brief").disabled = state.busy || !state.response || stale;
   $("copy-questions").disabled = state.busy || !analysis?.questions.length || stale;
   $("reply-button").disabled = state.busy || !analysis || stale || !$("reply-text").value.trim();
   document.querySelectorAll(".edit-button").forEach((button) => { button.disabled = state.busy || stale; });
@@ -252,6 +253,7 @@ function setBusy(busy) {
   $("request-form").setAttribute("aria-busy", String(busy));
   $("reply-button").firstChild.textContent = busy ? "Working…" : "Re-analyse with reply ";
   $("retry-analysis").disabled = busy;
+  $("refresh-brief").disabled = busy || !state.response || isStale();
   updateControls();
 }
 
@@ -594,6 +596,22 @@ $("reply-form").addEventListener("submit", (event) => {
   analyse({ client_text: state.response.client_text, project_type: state.response.project_type,
     prior_replies: previous, reply_text: $("reply-text").value, reviewed_fields: state.reviewed,
     reviewed_evidence: state.evidence, reviewed_at: state.reviewedAt }, true);
+});
+$("refresh-brief").addEventListener("click", () => {
+  if (!state.response || state.busy || isStale()) return;
+  const saved = state.response;
+  const typedReply = $("reply-text").value.trim();
+  const priorReplies = [...saved.prior_replies, saved.reply_text].filter(Boolean);
+  const body = {
+    client_text: saved.client_text,
+    project_type: saved.project_type,
+    prior_replies: typedReply ? priorReplies : saved.prior_replies,
+    reply_text: typedReply || saved.reply_text,
+    reviewed_fields: state.reviewed,
+    reviewed_evidence: state.evidence,
+    reviewed_at: state.reviewedAt,
+  };
+  analyse(body, true);
 });
 $("copy-brief").addEventListener("click", () => {
   if (!state.response || isStale()) return;
