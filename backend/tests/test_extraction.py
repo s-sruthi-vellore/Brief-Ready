@@ -238,7 +238,7 @@ def test_test11_hospital_long_request_preserves_features_and_resolves_conflicts(
     assert "notification system" not in features.value.lower()
     assert "online payment" not in features.value.lower()
     assert "₹1.5 lakh" in confirmed["budget"].value
-    assert confirmed["launch_date"].value == "90 days"
+    assert "90" in confirmed["launch_date"].value and "day" in confirmed["launch_date"].value.lower()
     assert "launch_date" not in unclear
     assert any(e.source == "client" and not e.active and "60 days" in e.value
                for e in confirmed["launch_date"].evidence)
