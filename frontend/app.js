@@ -185,12 +185,12 @@ function isStale() {
 function evidenceDisplayKey(evidence) {
   return String(evidence?.statement || evidence?.quote || "")
     .normalize("NFKC")
-    .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
-    .replace(/[\\u00A0\\u2007\\u202F]/g, " ")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/[\u00A0\u2007\u202F]/g, " ")
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
-    .replace(/\\s+/g, " ")
-    .replace(/^[\\s"'\x60]+|[\\s"'\x60]+$/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s"'\x60]+|[\s"'\x60]+$/g, "")
     .replace(/[.,;:!?]+$/g, "")
     .trim()
     .toLocaleLowerCase();
