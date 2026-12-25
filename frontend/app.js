@@ -182,6 +182,36 @@ function isStale() {
     $("project-type").value !== state.response.project_type);
 }
 
+function evidenceDisplayKey(evidence) {
+  const sourceKey = evidence?.source === "reply"
+    ? `reply:${evidence.reply_index ?? 0}`
+    : "client";
+  const textKey = String(evidence?.statement || evidence?.quote || "")
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/[\u00A0\u2007\u202F]/g, " ")
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s"'\x60]+|[\s"'\x60]+$/g, "")
+    .replace(/[.,;:!?]+$/g, "")
+    .trim()
+    .toLocaleLowerCase();
+  // Keep identical wording from genuinely different client messages as separate
+  // provenance, but collapse repeated candidates from the same source message.
+  return textKey ? `${sourceKey}\u0000${textKey}` : "";
+}
+
+function uniqueEvidenceForDisplay(evidence) {
+  const seen = new Set();
+  return (Array.isArray(evidence) ? evidence : []).filter((entry) => {
+    const key = evidenceDisplayKey(entry);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function validateAnalysisResponse(result) {
   const analysis = result?.analysis;
   if (!result || typeof result.client_text !== "string" || !["web", "mobile", "branding"].includes(result.project_type) ||
@@ -192,6 +222,13 @@ function validateAnalysisResponse(result) {
         typeof field.field === "string" && typeof field.value === "string" && Array.isArray(field.evidence))) ||
       !Array.isArray(analysis.questions) || !Array.isArray(analysis.changed_fields) || !Array.isArray(analysis.history)) {
     throw new Error("The service returned an incomplete brief. Please retry.");
+  }
+  // Normalize once at the API boundary so duplicate evidence cannot reappear
+  // in cards, copied briefs, restored workspaces, or later UI updates.
+  for (const group of groups) {
+    for (const field of analysis[group]) {
+      field.evidence = uniqueEvidenceForDisplay(field.evidence);
+    }
   }
   return result;
 }
@@ -254,12 +291,7 @@ function fieldCard(item, group) {
   edit.addEventListener("click", () => openEditor(item));
   top.append(edit);
   card.append(top);
-  const seen = new Set();
-  item.evidence.forEach((evidence) => {
-    const displayText = (evidence.statement || evidence.quote).normalize("NFKC").replace(/[“”‘’]/g, "'").replace(/\s+/g, " ").replace(/[.,;:!?]+$/g, "").trim().toLocaleLowerCase();
-    const key = displayText;
-    if (seen.has(key)) return;
-    seen.add(key);
+  uniqueEvidenceForDisplay(item.evidence).forEach((evidence) => {
     const quote = element("button", "quote");
     const origin = evidence.source === "client" ? "Original" : `Reply ${(evidence.reply_index ?? 0) + 1}`;
     quote.append(icon("quote"), element("span", "", `${origin}${evidence.active === false ? " · Earlier" : ""} · ${evidence.statement || evidence.quote}`));
