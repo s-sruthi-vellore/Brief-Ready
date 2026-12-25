@@ -161,3 +161,17 @@ assert.ok(bakeryFeatures.evidence.some((x) => x.source === "reply" && /track the
 assert.ok(bakeryDesign.evidence.some((x) => x.source === "reply"));
 assert.ok(bakeryTest01.changed_fields.includes("core_features"));
 assert.ok(bakeryTest01.changed_fields.includes("design_style"));
+
+
+const coachingTest02 = globalThis.BriefReadyLocal.analyse({
+  client_text: "I want a website for my coaching institute. Students should be able to view available courses, read about teachers and contact us. I want a professional-looking website.",
+  project_type: "web",
+  reply_text: "My budget is ₹25,000. I need it within 30 days. Students should be able to register online, but payments will be handled at the institute.",
+}).analysis;
+const coachingFeatures = coachingTest02.confirmed.find((x) => x.field === "core_features");
+assert.ok(coachingFeatures, "coaching institute features should remain confirmed");
+for (const feature of ["view available courses", "read about teachers", "contact us", "register online"]) {
+  assert.match(coachingFeatures.value.toLowerCase(), new RegExp(feature), feature);
+}
+assert.equal(coachingTest02.confirmed.find((x) => x.field === "budget")?.value.includes("25,000"), true);
+assert.match(coachingTest02.confirmed.find((x) => x.field === "launch_date")?.value || "", /30 days/i);

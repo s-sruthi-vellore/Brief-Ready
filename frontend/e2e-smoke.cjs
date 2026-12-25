@@ -47,6 +47,13 @@ const { chromium } = require("playwright");
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Budget: \$5,000/);
 
     await page.locator("#reply-text").fill("Actually, we want a mobile app instead of a website.");
+    const replyControlsOverlap = await page.evaluate(() => {
+      const textarea = document.querySelector("#reply-text").getBoundingClientRect();
+      const button = document.querySelector("#reply-button").getBoundingClientRect();
+      return textarea.left < button.right && textarea.right > button.left &&
+        textarea.top < button.bottom && textarea.bottom > button.top;
+    });
+    assert.equal(replyControlsOverlap, false, "reply textarea and submit button must not overlap on mobile");
     await page.locator("#reply-button").click();
     await page.waitForFunction(() => document.querySelector("#project-type").value === "mobile");
     const questions = await page.locator("#questions").innerText();
@@ -91,7 +98,21 @@ const { chromium } = require("playwright");
       "Yes, I need an admin panel to manage cakes and prices. Customers should also be able to track their orders. " +
       "Use a pink and white theme with a simple design."
     );
-    await bakeryPage.locator("#reply-button").click();
+    const bakeryReplyButton = bakeryPage.locator("#reply-button");
+    await bakeryReplyButton.scrollIntoViewIfNeeded();
+    const bakeryReplyHitTarget = await bakeryPage.evaluate(() => {
+      const button = document.querySelector("#reply-button");
+      const bounds = button.getBoundingClientRect();
+      return document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)?.id;
+    });
+    assert.equal(bakeryReplyHitTarget, "reply-button",
+      "reply button must be the topmost hit target after mobile scrolling");
+    const bakeryReplyBox = await bakeryReplyButton.boundingBox();
+    assert.ok(bakeryReplyBox, "reply button should have a visible mobile hit area");
+    await bakeryPage.mouse.click(
+      bakeryReplyBox.x + bakeryReplyBox.width / 2,
+      bakeryReplyBox.y + bakeryReplyBox.height / 2
+    );
     await bakeryPage.waitForFunction(() =>
       [...document.querySelectorAll(".field-card .field-value")].some((node) => node.textContent.includes("pink and white theme"))
     );
@@ -126,7 +147,7 @@ const { chromium } = require("playwright");
     assert.equal(bakeryEvidence.deliverableQuotes.some((quote) => /mobile phones/i.test(quote)), false,
       "mobile compatibility must not appear as deliverable evidence");
     assert.match(bakeryEvidence.features, /view cakes/i);
-    assert.match(bakeryEvidence.features, /track orders/i);
+    assert.match(bakeryEvidence.features, /track (?:their )?orders/i);
     assert.match(bakeryEvidence.design, /pink and white theme/i);
     await bakeryPage.close();
 

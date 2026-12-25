@@ -59,7 +59,7 @@ def value_is_negated(statement: str, value: str) -> bool:
     suffix = statement[span.end():]
     direct_suffix = re.match(
         r"\s*(?:(?:is|are|will be|should be|be)\s+)?"
-        r"(?:not|isn['’]t|aren['’]t|bilkul\s+nahi)\b",
+        r"(?:not|isn['’]t|aren['’]t|bilkul\s+nahi|will\s+be\s+handled\s+(?:at\s+the\s+)?(?:institute|office|in person|offline))\b",
         suffix,
         re.I,
     )
@@ -157,7 +157,7 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
         prefix = statement[:position.start()] if position else ""
         suffix = statement[position.end():] if position else ""
         date_link = re.search(
-            r"\b(?:launch(?:ed)?|deadline|deliver(?:y)?|due|finish|complete(?:d)?|completion|go live|go-live|release)"
+            r"\b(?:need\s+it\s+within|want\s+it\s+within|complete\s+it\s+within|finish\s+it\s+within|launch(?:ed)?|deadline|deliver(?:y)?|due|finish|complete(?:d)?|completion|go live|go-live|release)"
             r"(?:\s+(?:is|in|on|by|after|before|within|must|happen|be|around|at|for|to|the|date|of|will|should|later|than))*\s*$",
             prefix, re.I)
         alternative = re.search(r"\bor\s*$", prefix, re.I)
@@ -518,12 +518,22 @@ def merge_reply(field: str, previous, update):
         ))
         if active_values:
             has_unresolved = bool(tentative_values)
+            explicit_exclusions = list(dict.fromkeys(
+                entry.value for entry in new.evidence
+                if entry.value and value_is_negated(entry.statement, entry.value)
+            ))
+            exclusion_note = (
+                " Explicitly excluded by the client: "
+                + "; ".join(explicit_exclusions)
+                + "."
+                if explicit_exclusions else ""
+            )
             item = (new if status == "confirmed" and not old.conflict else old).model_copy(update={
                 "value": "; ".join(active_values),
                 "evidence": combined,
                 "conflict": False,
                 "verification": "supported",
-                "reason": "Confirmed requirements are retained across client replies.",
+                "reason": "Confirmed requirements are retained across client replies." + exclusion_note,
                 "question": "",
             })
             return ("unclear" if has_unresolved else "confirmed"), item.model_copy(update={
@@ -681,6 +691,27 @@ def build_analysis(client_text: str, reply_text: str, project_type: ProjectType,
         question_items = [item for item in question_items if item.field == "deliverable"]
     questions = [Question(field=item.field, text=item.question, priority=item.priority)
                  for item in question_items if item.question]
+    if project_type == "web" and re.search(r"\b(?:coaching|institute|courses?|students?)\b", client_text, re.I):
+        feature_item = next((item for group in groups.values() for item in group
+                             if item.field == "core_features"), None)
+        has_registration_decision = bool(
+            feature_item and re.search(r"\b(?:register online|online student registration|student registration)\b",
+                                       feature_item.value, re.I)
+        )
+        has_payment_decision = bool(
+            feature_item and any(
+                re.search(r"\bpayments?\b", entry.value, re.I)
+                and re.search(r"\bhandled\b", entry.statement, re.I)
+                for entry in feature_item.evidence
+            )
+        )
+        questions = [question for question in questions if question.field != "core_features"]
+        if not has_registration_decision:
+            questions.append(Question(field="core_features",
+                                      text="Should students be able to register online?", priority=1))
+        if not has_payment_decision:
+            questions.append(Question(field="core_features",
+                                      text="Do you need online course payments?", priority=1))
     questions.sort(key=lambda question: (question.priority, fields.index(question.field)))
     counts = {status: sum(item.field in required for item in items) for status, items in groups.items()}
     return Analysis(readiness=Readiness(**counts, total=len(required),

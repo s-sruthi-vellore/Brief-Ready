@@ -430,6 +430,52 @@ def test_reverse_and_branding_project_type_switches_use_new_template(monkeypatch
         assert excluded not in all_fields
 
 
+def test_claude_extract_many_splits_provider_groups_and_preserves_literal_requirements():
+    original = (
+        "I want a website for my coaching institute. Students should be able to view available courses, "
+        "read about teachers and contact us. I want a professional-looking website."
+    )
+    reply = (
+        "My budget is ₹25,000. I need it within 30 days. "
+        "Students should be able to register online, but payments will be handled at the institute."
+    )
+    extractor = ClaudeExtractor.__new__(ClaudeExtractor)
+    provider_candidates = [
+        Candidate(
+            field="core_features",
+            value="view available courses; read about teachers; contact us",
+            quote="Students should be able to view available courses, read about teachers and contact us.",
+        ),
+        Candidate(
+            field="core_features",
+            value="register online; payments",
+            quote="Students should be able to register online, but payments will be handled at the institute.",
+        ),
+        Candidate(field="budget", value="₹25,000", quote="My budget is ₹25,000."),
+        Candidate(field="launch_date", value="30 days", quote="I need it within 30 days."),
+    ]
+    extractor.extract = lambda _source, _project: provider_candidates
+    client_candidates, reply_candidates = extractor.extract_many([original, reply], "web")
+
+    assert not any(";" in item.value for item in client_candidates + reply_candidates)
+    result = build_analysis(
+        original, reply, "web", client_candidates, reply_candidates, {},
+    )
+    status, features = next(
+        (status, item)
+        for status in ("confirmed", "unclear", "missing")
+        for item in result.__getattribute__(status)
+        if item.field == "core_features"
+    )
+    assert status == "confirmed", features.reason
+    for expected in ("view available courses", "read about teachers", "contact us", "register online"):
+        assert expected in features.value.casefold()
+    assert "payments" not in features.value.casefold()
+    assert "Explicitly excluded by the client: payments." in features.reason
+    assert next(item for item in result.confirmed if item.field == "budget").value == "₹25,000"
+    assert next(item for item in result.confirmed if item.field == "launch_date").value == "30 days"
+
+
 def test_claude_extractor_rejects_empty_provider_content():
     from types import SimpleNamespace
 
@@ -751,3 +797,85 @@ def test_test01_deliverable_evidence_excludes_mobile_compatibility_clause():
     assert deliverable.value == "website"
     assert all("mobile phones" not in item.statement.casefold() for item in deliverable.evidence)
     assert any("want a website" in item.statement.casefold() for item in deliverable.evidence)
+
+
+def test_pdf_test02_coaching_institute_extracts_features_and_reply_decisions():
+    original = (
+        "I want a website for my coaching institute. Students should be able to view available courses, "
+        "read about teachers and contact us. I want a professional-looking website."
+    )
+    reply = (
+        "My budget is ₹25,000. I need it within 30 days. "
+        "Students should be able to register online, but payments will be handled at the institute."
+    )
+    initial = analyse(original)
+    initial_questions = [question.text for question in initial.questions]
+    assert "Should students be able to register online?" in initial_questions
+    assert "Do you need online course payments?" in initial_questions
+
+    result = analyse(original, reply)
+    status, features = find(result, "core_features")
+    assert status == "confirmed", features.reason
+    for expected in ("view available courses", "read about teachers", "contact us", "register online"):
+        assert expected in features.value.casefold()
+    assert "Explicitly excluded by the client: payments." in features.reason
+    assert any(
+        entry.source == "reply"
+        and "payments will be handled at the institute" in entry.statement.casefold()
+        for entry in features.evidence
+    )
+
+    assert find(result, "budget")[0] == "confirmed"
+    assert "25,000" in find(result, "budget")[1].value
+    assert find(result, "launch_date")[0] == "confirmed"
+    assert "30 days" in find(result, "launch_date")[1].value
+    assert find(result, "design_style")[0] == "unclear"
+    assert find(result, "content_owner")[0] == "missing"
+    assert find(result, "page_count")[0] == "missing"
+
+
+
+def test_coaching_institute_test_02_local_api_keeps_registration_and_excludes_offline_payments(monkeypatch):
+    """Test 2: preserve requested institute features and honour the offline-payment decision."""
+    monkeypatch.setattr(main, "create_extractor", lambda _: LocalExtractor())
+    original = (
+        "I want a website for my coaching institute. Students should be able to view available courses, "
+        "read about teachers and contact us. I want a professional-looking website."
+    )
+    reply = (
+        "My budget is ₹25,000. I need it within 30 days. "
+        "Students should be able to register online, but payments will be handled at the institute."
+    )
+    response = TestClient(main.app).post("/analyse", json={
+        "client_text": original, "project_type": "web", "reply_text": reply,
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    analysis = payload["analysis"]
+
+    def item_for(field):
+        for status in ("confirmed", "unclear", "missing"):
+            for item in analysis[status]:
+                if item["field"] == field:
+                    return status, item
+        raise AssertionError(f"Missing field {field}")
+
+    status, features = item_for("core_features")
+    assert status == "confirmed", features["reason"]
+    for expected in ("view available courses", "read about teachers", "contact us", "register online"):
+        assert expected in features["value"].casefold()
+    assert "payments" not in features["value"].casefold()
+    assert "Explicitly excluded by the client: payments." in features["reason"]
+
+    assert item_for("budget")[0] == "confirmed"
+    assert item_for("launch_date")[0] == "confirmed"
+    assert item_for("design_style")[0] == "unclear"
+    assert item_for("content_owner")[0] == "missing"
+    assert item_for("page_count")[0] == "missing"
+    assert analysis["readiness"] == {
+        "confirmed": 4, "total": 7, "unclear": 1, "missing": 2, "percentage": 57.1,
+    }
+    questions = [question["text"].casefold() for question in analysis["questions"]]
+    assert not any("payment" in question or "register" in question for question in questions)
+    assert any("design reference" in question for question in questions)
+    assert any("how many pages" in question for question in questions)

@@ -7,7 +7,7 @@ from typing import Protocol
 
 from ..config import Settings
 from ..schemas import Candidate, CandidateList, ProjectType
-from .field_rules import RULES, TEMPLATES, explicit_features, field_matches
+from .field_rules import RULES, TEMPLATES, explicit_features, field_matches, project_fields
 from .quote_checker import NEGATIVE, quote_span, statement_at
 
 
@@ -105,8 +105,28 @@ class ClaudeExtractor:
         candidates = self.extract("\n\n".join(sources), project_type)
         local = LocalExtractor()
         results = []
+        allowed_fields = set(project_fields(project_type))
         for source in sources:
-            matched = [candidate for candidate in candidates if quote_span(source, candidate.quote)]
+            matched = []
+            for candidate in candidates:
+                # Provider responses sometimes combine several requirements into one
+                # semicolon-delimited value. The quote checker audits each candidate
+                # as one literal value, so grouped values make valid local evidence
+                # look unsupported and can downgrade an entire field. Keep only
+                # individually quoted values that exactly match a known field rule;
+                # LocalExtractor below supplies every deterministic literal match.
+                if candidate.field not in allowed_fields:
+                    continue
+                quote = quote_span(source, candidate.quote)
+                if not quote or not quote_span(quote.group(), candidate.value):
+                    continue
+                literal = any(
+                    item.group().casefold() == candidate.value.casefold()
+                    for item in field_matches(candidate.field, candidate.value)
+                )
+                if not literal:
+                    continue
+                matched.append(candidate)
             for candidate in local.extract(source, project_type):
                 if not any(item.field == candidate.field and item.value.casefold() == candidate.value.casefold()
                            and item.quote == candidate.quote for item in matched):
