@@ -99,7 +99,7 @@
         const sentence = sentenceAt(source, start, start + quote.length);
         const clauseStart = Math.max(source.lastIndexOf(".", start - 1), source.lastIndexOf("!", start - 1), source.lastIndexOf("?", start - 1), source.lastIndexOf(";", start - 1), source.lastIndexOf("\n", start - 1)) + 1;
         const clausePrefix = source.slice(clauseStart, start);
-        const explicitDeliverableRequest = /\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|would like|looking for)\b(?:[\w'-]+\s+){0,5}$/i.test(clausePrefix);
+        const explicitDeliverableRequest = /\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|would like|looking for)\b\s+(?:[\w'-]+\s+){0,5}$/i.test(clausePrefix);
         if (field === "deliverable" && !explicitDeliverableRequest) continue;
         else if (rule.context && !new RegExp(rule.context, "i").test(sentence)) issues.push("The surrounding text does not establish this field.");
         else if (/\b(?:maybe|perhaps|might|not|no|without|remove|cancel|exclude|don['’]t|undecided|either)\b/i.test(sentence)) issues.push("The surrounding statement is tentative or negated.");
