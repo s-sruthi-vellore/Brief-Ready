@@ -685,7 +685,25 @@ if ("IntersectionObserver" in window) {
 
 async function start() {
   updateControls();
-  if (!restoreWorkspace()) loadExample();
-  await probeApi();
+  const restored = restoreWorkspace();
+  if (!restored) loadExample();
+  const connected = await probeApi();
+
+  // A saved analysis is only a snapshot. Re-run it against the current API
+  // after restore so old readiness counts cannot masquerade as current results.
+  // Cached demo data is intentionally left untouched.
+  if (restored && connected && state.response && !state.sample) {
+    const saved = state.response;
+    const body = {
+      client_text: saved.client_text,
+      project_type: saved.project_type,
+      prior_replies: saved.prior_replies,
+      reply_text: saved.reply_text,
+      reviewed_fields: state.reviewed,
+      reviewed_evidence: state.evidence,
+      reviewed_at: state.reviewedAt,
+    };
+    await analyse(body, true);
+  }
 }
 start();
