@@ -751,3 +751,38 @@ def test_test01_deliverable_evidence_excludes_mobile_compatibility_clause():
     assert deliverable.value == "website"
     assert all("mobile phones" not in item.statement.casefold() for item in deliverable.evidence)
     assert any("want a website" in item.statement.casefold() for item in deliverable.evidence)
+
+
+def test_pdf_test02_coaching_institute_extracts_features_and_reply_decisions():
+    original = (
+        "I want a website for my coaching institute. Students should be able to view available courses, "
+        "read about teachers and contact us. I want a professional-looking website."
+    )
+    reply = (
+        "My budget is ₹25,000. I need it within 30 days. "
+        "Students should be able to register online, but payments will be handled at the institute."
+    )
+    initial = analyse(original)
+    initial_questions = [question.text for question in initial.questions]
+    assert "Should students be able to register online?" in initial_questions
+    assert "Do you need online course payments?" in initial_questions
+
+    result = analyse(original, reply)
+    status, features = find(result, "core_features")
+    assert status == "confirmed", features.reason
+    for expected in ("view available courses", "read about teachers", "contact us", "register online"):
+        assert expected in features.value.casefold()
+    assert "Explicitly excluded by the client: payments." in features.reason
+    assert any(
+        entry.source == "reply"
+        and "payments will be handled at the institute" in entry.statement.casefold()
+        for entry in features.evidence
+    )
+
+    assert find(result, "budget")[0] == "confirmed"
+    assert "25,000" in find(result, "budget")[1].value
+    assert find(result, "launch_date")[0] == "confirmed"
+    assert "30 days" in find(result, "launch_date")[1].value
+    assert find(result, "design_style")[0] == "unclear"
+    assert find(result, "content_owner")[0] == "missing"
+    assert find(result, "page_count")[0] == "missing"
