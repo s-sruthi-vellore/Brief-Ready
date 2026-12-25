@@ -689,7 +689,7 @@ def test_test01_bakery_request_and_reply_extracts_and_merges_requirements():
     feature_text = features.value.casefold()
     for expected in (
         "view cakes", "check prices", "order online", "online payment",
-        "home delivery", "mobile phones", "admin panel",
+        "home delivery", "admin panel",
         "manage cakes and prices", "track orders",
     ):
         assert expected in feature_text, expected
@@ -717,3 +717,22 @@ def test_test01_bakery_request_and_reply_extracts_and_merges_requirements():
     assert "design_style" in result.changed_fields
     assert any(change.field == "design_style" and change.previous_status == "missing"
                and change.status == "confirmed" for change in result.history)
+
+
+def test_test01_mobile_compatibility_is_separate_and_optional():
+    original = (
+        "I own a bakery called Sweet Treats. I want a website where customers can view cakes, "
+        "check prices and order online. I also need online payment and home delivery. "
+        "The website should work on mobile phones. My budget is ₹30,000 and I want it "
+        "completed within 20 days."
+    )
+    result = analyse(original)
+    status, features = find(result, "core_features")
+    assert status == "confirmed"
+    assert "mobile phones" not in features.value.casefold()
+    status, compatibility = find(result, "compatibility")
+    assert status == "confirmed"
+    assert "mobile phones" in compatibility.value.casefold()
+    assert compatibility.required is False
+    assert result.readiness.total == 7
+    assert find(result, "launch_date")[1].label == "Completion timeline"
