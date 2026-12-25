@@ -188,6 +188,16 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
         r"\b(?:initially wanted|originally wanted|first wanted|initial target)\b", statement, re.I
     ):
         return False, "The statement describes a historical deadline, not the current requirement."
+    if field == "core_features":
+        descriptive_reference = bool(re.search(
+            r"\\b(?:available on (?:our|the|a) current website|current website|"
+            r"reference (?:store|site|website)|competitor)\\b",
+            statement, re.I,
+        ))
+        # A feature mentioned only as background/reference is not a new request.
+        # An explicit request still wins: "we need X like the reference store".
+        if descriptive_reference and not FEATURE_REQUEST_WORDS.search(statement):
+            return False, "The statement describes an existing or reference feature, not a new requirement."
     if field in {"deliverable", "core_features", "platform"}:
         value_span = quote_span(statement, candidate.value)
         starts_as_item = value_span and re.fullmatch(r"\s*(?:(?:a|an|the)\s+)?", statement[:value_span.start()], re.I)
@@ -398,7 +408,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             if field == "core_features" and excluded:
                 valid = False
                 reason = "The source explicitly excludes this feature."
-            elif field == "core_features" and reference_context:
+            elif field == "core_features" and reference_context and not FEATURE_REQUEST_WORDS.search(statement):
                 valid = False
                 reason = "The statement describes an existing or reference feature, not a new requirement."
             entry = Evidence(quote=span.group(), source=origin, reply_index=reply_index,
