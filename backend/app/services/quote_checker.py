@@ -59,7 +59,12 @@ def value_is_negated(statement: str, value: str) -> bool:
     suffix = statement[span.end():]
     direct_suffix = re.match(
         r"\s*(?:(?:is|are|will be|should be|be)\s+)?"
-        r"(?:not|isn['’]t|aren['’]t|bilkul\s+nahi|will\s+be\s+handled\s+(?:at\s+the\s+)?(?:institute|office|in person|offline))\b",
+        r"(?:not|isn['’]t|aren['’]t|bilkul\s+nahi)\b",
+        suffix,
+        re.I,
+    ) or re.match(
+        r"\s*(?:(?:will\s+be)\s+)?handled\s+"
+        r"(?:at\s+(?:the\s+)?(?:institute|office)|in\s+person|offline)\b",
         suffix,
         re.I,
     )
