@@ -915,3 +915,54 @@ def test_offline_handled_payment_is_recognised_as_an_exclusion():
     assert value_is_negated("payments will be handled at the institute", "payments")
     assert value_is_negated("payments will be handled offline", "payments")
     assert value_is_negated("payments handled at the office", "payments")
+
+
+
+def test_pdf_test03_conflicting_deadlines_resolve_to_explicit_final_reply():
+    original = (
+        "I need an e-commerce website for my clothing store. It should have product listings, "
+        "customer login and online payments. I want it launched within 10 days. "
+        "However, our marketing team says the launch should happen after 45 days."
+    )
+    reply = (
+        "The final deadline is 45 days. We initially wanted 10 days, "
+        "but we have decided to allow more development time."
+    )
+
+    initial = analyse(original)
+    status, timeline = find(initial, "launch_date")
+    assert status == "unclear"
+    assert "10 days" in timeline.value and "45 days" in timeline.value
+
+    result = analyse(original, reply)
+    status, timeline = find(result, "launch_date")
+    assert status == "confirmed", timeline.reason
+    assert timeline.value == "45 days"
+    assert not timeline.conflict
+
+    # Preserve both original alternatives and the complete latest client reply.
+    assert any(
+        item.source == "client" and "10 days" in item.statement and not item.active
+        for item in timeline.evidence
+    )
+    assert any(
+        item.source == "client" and "45 days" in item.statement and not item.active
+        for item in timeline.evidence
+    )
+    assert any(
+        item.source == "reply" and item.supported and item.active
+        and "final deadline is 45 days" in item.statement.casefold()
+        for item in timeline.evidence
+    )
+    assert any(
+        item.source == "reply" and "initially wanted 10 days" in item.statement.casefold()
+        for item in timeline.evidence
+    )
+    assert "launch_date" in result.changed_fields
+    assert any(
+        change.field == "launch_date"
+        and change.previous_status == "unclear"
+        and change.status == "confirmed"
+        and change.value == "45 days"
+        for change in result.history
+    )

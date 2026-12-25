@@ -177,6 +177,10 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
         return False, "The surrounding statement is negated or excludes this value."
     if re.search(r"\b(?:for example|for instance|competitor|used to|already have|currently have|existing|previous|old|last year|last month)\b", statement, re.I):
         return False, "The statement describes an example or an existing situation."
+    if field == "launch_date" and re.search(
+        r"\b(?:initially wanted|originally wanted|first wanted|initial target)\b", statement, re.I
+    ):
+        return False, "The statement describes a historical deadline, not the current requirement."
     if field in {"deliverable", "core_features", "platform"}:
         value_span = quote_span(statement, candidate.value)
         starts_as_item = value_span and re.fullmatch(r"\s*(?:(?:a|an|the)\s+)?", statement[:value_span.start()], re.I)
@@ -284,7 +288,15 @@ def contradictory(field: str, evidence: list[Evidence]) -> bool:
         tokens = [set(value.split()) for value in values]
         return any(not (first <= second or second <= first)
                    for index, first in enumerate(tokens) for second in tokens[index + 1:])
-    if field in {"launch_date", "budget", "page_count", "platform"}:
+    if field == "launch_date":
+        # Historical alternatives in a resolving reply remain in the evidence trail,
+        # but must not compete with the explicitly selected final deadline.
+        values = {
+            comparable(field, item.value) for item in evidence
+            if item.value and item.supported and item.active
+        }
+        return len(values) > 1
+    if field in {"budget", "page_count", "platform"}:
         return len(values) > 1
     for i, first in enumerate(evidence):
         for second in evidence[i + 1:]:
@@ -350,8 +362,20 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             value_span = quote_span(span.group(), candidate.value)
             start = span.start() + (value_span.start() if value_span else 0)
             end = span.start() + (value_span.end() if value_span else len(span.group()))
+            statement = statement_at(source, start, end)
+            reference_context = bool(re.search(
+                r"\b(?:for example|for instance|competitor|reference (?:store|site|website)|"
+                r"used to|already have|currently have|existing|previous|old|last year|last month)\b",
+                statement, re.I,
+            ))
+            historical_deadline = field == "launch_date" and bool(re.search(
+                r"\b(?:initially wanted|originally wanted|first wanted|initial target)\b",
+                statement, re.I,
+            ))
+            ignored_reference = reference_context or historical_deadline
             entry = Evidence(quote=span.group(), source=origin, reply_index=reply_index,
-                             statement=statement_at(source, start, end), value=candidate.value, supported=valid)
+                             statement=statement, value=candidate.value,
+                             supported=valid, active=not historical_deadline)
             if entry not in evidence:
                 evidence.append(entry)
             excluded = value_is_negated(entry.statement, entry.value)
@@ -360,13 +384,8 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 and TENTATIVE.search(entry.statement)
                 and re.search(r"\b(?:later|in the future|future release|phase two|phase 2)\b", entry.statement, re.I)
             )
-            reference_context = bool(re.search(
-                r"\b(?:for example|for instance|competitor|reference (?:store|site|website)|"
-                r"used to|already have|currently have|existing|previous|old|last year|last month)\b",
-                entry.statement, re.I,
-            ))
             excluded_platform = field == "platform" and value_is_negated(entry.statement, entry.value)
-            if value_span and candidate.value not in values and not future_addition and not reference_context and not excluded_platform:
+            if value_span and candidate.value not in values and not future_addition and not reference_context and not historical_deadline and not excluded_platform:
                 if field == "deliverable":
                     candidate_words = set(normalize(candidate.value).split())
                     # Keep the most informative wording when an extractor also returns
@@ -376,9 +395,11 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                     values = [value for value in values
                               if not set(normalize(value).split()) < candidate_words]
                 values.append(candidate.value)
-            if not valid:
-                # A separately excluded platform (for example, "iOS bilkul nahi")
-                # must not downgrade another explicitly requested platform.
+            if not valid and not historical_deadline:
+                # Historical deadline mentions remain visible without reopening a
+                # resolved conflict. Other unsupported references (competitors,
+                # existing/reference stores) must keep the field unclear rather
+                # than accidentally confirming an empty value.
                 if not (field == "platform" and value_is_negated(entry.statement, entry.value)):
                     issues.append(reason)
         # Independently preserve explicit negative feature decisions. This is a
