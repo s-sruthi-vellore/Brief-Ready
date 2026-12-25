@@ -200,3 +200,13 @@ def test_hinglish_content_owner_phrase_is_detected():
     analysis = analyse("haan 40k ke aas paas, INR. Content hum provide karenge.")
     content = next(item for item in analysis.confirmed if item.field == "content_owner")
     assert "hum provide karenge" in content.value.lower()
+
+
+
+def test_exclusion_note_deduplicates_case_variants_across_replies():
+    original = "We need a restaurant website. Do not want online ordering or online payments."
+    reply = "Online ordering and payments are still not required. Add a map."
+    analysis = analyse(original, reply)
+    features = next(item for item in analysis.confirmed if item.field == "core_features")
+    assert features.reason.count("online ordering") == 1
+    assert features.reason.count("online payments") == 1
