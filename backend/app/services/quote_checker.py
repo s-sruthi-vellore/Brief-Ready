@@ -380,17 +380,15 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 statement, re.I,
             ))
             ignored_reference = reference_context or historical_deadline
+            excluded = value_is_negated(statement, candidate.value)
+            if field == "core_features" and excluded:
+                valid = False
+                reason = "The source explicitly excludes this feature."
             entry = Evidence(quote=span.group(), source=origin, reply_index=reply_index,
                              statement=statement, value=candidate.value,
                              supported=valid, active=not historical_deadline)
             if entry not in evidence:
                 evidence.append(entry)
-            excluded = value_is_negated(entry.statement, entry.value)
-            if field == "core_features" and excluded:
-                valid = False
-                reason = "The source explicitly excludes this feature."
-                entry = entry.model_copy(update={"supported": False})
-                evidence[-1] = entry
             future_addition = bool(
                 field == "core_features"
                 and TENTATIVE.search(entry.statement)
