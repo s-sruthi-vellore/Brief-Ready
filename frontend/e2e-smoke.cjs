@@ -97,10 +97,10 @@ const { chromium } = require("playwright");
     );
     const bakeryEvidence = await bakeryPage.evaluate(() => {
       const normalize = (value) => value.normalize("NFKC")
-        .replace(/[\\u200B-\\u200D\\uFEFF]/g, "")
-        .replace(/[\\u00A0\\u2007\\u202F]/g, " ")
+        .replace(/[\u200B-\u200D\uFEFF]/g, "")
+        .replace(/[\u00A0\u2007\u202F]/g, " ")
         .replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
-        .replace(/\\s+/g, " ").replace(/[.,;:!?]+$/g, "").trim().toLocaleLowerCase();
+        .replace(/\s+/g, " ").replace(/[.,;:!?]+$/g, "").trim().toLocaleLowerCase();
       const cards = [...document.querySelectorAll(".field-card")];
       const findCard = (label) => cards.find((card) =>
         card.querySelector(".field-name")?.textContent.trim().startsWith(label));
