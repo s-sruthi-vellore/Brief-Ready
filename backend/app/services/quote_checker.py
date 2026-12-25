@@ -796,6 +796,35 @@ def build_analysis(client_text: str, reply_text: str, project_type: ProjectType,
         if record(field, before, after, "review") and field not in changed:
             changed.append(field)
 
+    # Retain the explicit patient-facing appointment action independently of
+    # administrator appointment management. It is a distinct client requirement.
+    appointment_match = re.search(r"\\brequest appointments?\\b", client_text, re.I)
+    if appointment_match and re.search(r"\\bpatients?\\b", statement_at(
+        client_text, appointment_match.start(), appointment_match.end()
+    ), re.I):
+        appointment_statement = statement_at(
+            client_text, appointment_match.start(), appointment_match.end()
+        )
+        if re.search(r"\\bshould be able to\\b", appointment_statement, re.I) and not value_is_negated(
+            appointment_statement, appointment_match.group()
+        ):
+            current = latest.get("core_features")
+            if current:
+                current_status, current_item = current
+                if not re.search(r"\\brequest appointments?\\b", current_item.value, re.I):
+                    appointment_evidence = Evidence(
+                        quote=appointment_statement, source="client",
+                        statement=appointment_statement, value=appointment_match.group(),
+                        supported=True, active=True,
+                    )
+                    latest["core_features"] = (
+                        current_status,
+                        current_item.model_copy(update={
+                            "value": current_item.value + "; " + appointment_match.group(),
+                            "evidence": merge_evidence(current_item.evidence, [appointment_evidence]),
+                        }),
+                    )
+
     groups = {"confirmed": [], "unclear": [], "missing": []}
     for field in fields:
         if field in latest:
