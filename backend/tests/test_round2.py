@@ -430,6 +430,52 @@ def test_reverse_and_branding_project_type_switches_use_new_template(monkeypatch
         assert excluded not in all_fields
 
 
+def test_claude_extract_many_splits_provider_groups_and_preserves_literal_requirements():
+    original = (
+        "I want a website for my coaching institute. Students should be able to view available courses, "
+        "read about teachers and contact us. I want a professional-looking website."
+    )
+    reply = (
+        "My budget is ₹25,000. I need it within 30 days. "
+        "Students should be able to register online, but payments will be handled at the institute."
+    )
+    extractor = ClaudeExtractor.__new__(ClaudeExtractor)
+    provider_candidates = [
+        Candidate(
+            field="core_features",
+            value="view available courses; read about teachers; contact us",
+            quote="Students should be able to view available courses, read about teachers and contact us.",
+        ),
+        Candidate(
+            field="core_features",
+            value="register online; payments",
+            quote="Students should be able to register online, but payments will be handled at the institute.",
+        ),
+        Candidate(field="budget", value="₹25,000", quote="My budget is ₹25,000."),
+        Candidate(field="launch_date", value="30 days", quote="I need it within 30 days."),
+    ]
+    extractor.extract = lambda _source, _project: provider_candidates
+    client_candidates, reply_candidates = extractor.extract_many([original, reply], "web")
+
+    assert not any(";" in item.value for item in client_candidates + reply_candidates)
+    result = build_analysis(
+        original, reply, "web", client_candidates, reply_candidates, {},
+    )
+    status, features = next(
+        (status, item)
+        for status in ("confirmed", "unclear", "missing")
+        for item in result.__getattribute__(status)
+        if item.field == "core_features"
+    )
+    assert status == "confirmed", features.reason
+    for expected in ("view available courses", "read about teachers", "contact us", "register online"):
+        assert expected in features.value.casefold()
+    assert "payments" not in features.value.casefold()
+    assert "Explicitly excluded by the client: payments." in features.reason
+    assert next(item for item in result.confirmed if item.field == "budget").value == "₹25,000"
+    assert next(item for item in result.confirmed if item.field == "launch_date").value == "30 days"
+
+
 def test_claude_extractor_rejects_empty_provider_content():
     from types import SimpleNamespace
 
