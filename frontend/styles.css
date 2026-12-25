@@ -121,9 +121,31 @@ textarea::placeholder { color: #687b82; }
 .primary-button, .secondary-button, .outline-button { font-weight: 680; border-radius: 10px; }
 .primary-button { background: var(--accent-dark); border: 1px solid var(--accent-dark); color: white; padding: 11px 16px; }
 .primary-button:hover { background: var(--accent); border-color: var(--accent); }
-#reply-form { display: flex; flex-direction: column; align-items: stretch; gap: 10px; min-width: 0; }
-#reply-text { position: relative; z-index: 0; }
-#reply-button { position: relative; z-index: 2; align-self: flex-start; margin-top: 0; }
+#reply-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  align-content: start;
+  justify-items: stretch;
+  gap: 10px;
+  min-width: 0;
+}
+#reply-text {
+  display: block;
+  position: static;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+#reply-button {
+  display: inline-flex;
+  position: static;
+  justify-self: start;
+  align-self: start;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+}
 #analyse-button { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 3px 8px #07574725; }
 .button-spark { color: #9ce2c6; font-size: 16px; margin-left: auto; }
 .button-arrow { margin-left: auto; font-size: 19px; line-height: 1; }
