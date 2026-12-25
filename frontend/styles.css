@@ -132,14 +132,16 @@ textarea::placeholder { color: #687b82; }
 }
 #reply-text {
   display: block;
-  position: static;
+  position: relative;
+  z-index: 0;
   width: 100%;
   min-width: 0;
   margin: 0;
 }
 #reply-button {
   display: inline-flex;
-  position: static;
+  position: relative;
+  z-index: 1;
   justify-self: start;
   align-self: start;
   width: max-content;
