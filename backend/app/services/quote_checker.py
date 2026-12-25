@@ -190,8 +190,8 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
         return False, "The statement describes a historical deadline, not the current requirement."
     if field == "core_features":
         descriptive_reference = bool(re.search(
-            r"\\b(?:available on (?:our|the|a) current website|current website|"
-            r"reference (?:store|site|website)|competitor)\\b",
+            r"\b(?:available on (?:our|the|a) current website|current website|"
+            r"reference (?:store|site|website)|competitor)\b",
             statement, re.I,
         ))
         # A feature mentioned only as background/reference is not a new request.
