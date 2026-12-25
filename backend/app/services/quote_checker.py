@@ -7,7 +7,7 @@ from .field_rules import RULES, STYLE_REFERENCE, TEMPLATES, explicit_features, f
 
 TENTATIVE = re.compile(r"\b(?:maybe|perhaps|might|could|possibly|optional|undecided|either|not sure|considering|haven't decided|have not decided|not decided|may\s+(?:include|use|offer|support|want|need|be included|be added))\b", re.I)
 NEGATIVE = re.compile(r"\b(?:not|no|without|remove|cancel|exclude|excludes|excluded|excluding|don['’]t|doesn['’]t|won['’]t)\b", re.I)
-RESOLUTION = re.compile(r"\b(?:actually|final|confirmed|agreed|accepted?|decided|correction|corrected|updated|change|instead|use|settled|now|extend(?:ed|s)?|remains|replace(?:d|s)?)\b", re.I)
+RESOLUTION = re.compile(r"\b(?:actually|final|confirmed|agreed|accept(?:ed)?|decided|correction|corrected|updated|change|instead|use|settled|now|extend(?:ed|s)?|remains|replace(?:d|s)?)\b", re.I)
 LIMIT = re.compile(r"\b(?:only|limited to|exclud(?:e|es|ed|ing)|without)\b", re.I)
 # Newlines in pasted client messages are formatting, not clause boundaries.
 # Keep them inside the clause so negation remains attached across wrapped text.
