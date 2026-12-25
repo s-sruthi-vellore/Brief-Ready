@@ -19,7 +19,7 @@ globalThis.BriefReadyRules = {
       "label": "Device compatibility",
       "question": "Which devices or screen sizes must the website support?",
       "priority": 2,
-      "pattern": "\\b(?:mobile phones?|mobile devices?|mobile[- ]friendly|works? on (?:mobile|phones?|tablets?)|responsive(?: design| layout| website)?|desktop and mobile|mobile and desktop)\\b",
+      "pattern": "\\b(?:mobile phones?|mobile devices?|mobile[- ]friendly|works? on (?:mobile phones?|mobile devices?|mobile|phones?|tablets?)|responsive(?: design| layout| website)?|desktop and mobile|mobile and desktop)\\b",
       "context": ""
     },
     "design_style": {
