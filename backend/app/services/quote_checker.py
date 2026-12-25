@@ -396,7 +396,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                     values.append(value)
                 if "The source explicitly excludes this feature; confirm whether it is out of scope." not in issues:
                     issues.append("The source explicitly excludes this feature; confirm whether it is out of scope.")
-        if not values:
+        if field == "deliverable" and not values:
             continue
         conflict = contradictory(field, evidence)
         # A tentative or explicitly excluded feature must not downgrade separate,
