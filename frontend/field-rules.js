@@ -109,7 +109,6 @@ globalThis.BriefReadyRules = {
     ]
   },
   "optional_fields": [
-    "scope",
     "compatibility"
   ]
 };
