@@ -188,6 +188,16 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
         r"\b(?:initially wanted|originally wanted|first wanted|initial target)\b", statement, re.I
     ):
         return False, "The statement describes a historical deadline, not the current requirement."
+    if field == "core_features":
+        descriptive_reference = bool(re.search(
+            r"\b(?:available on (?:our|the|a) current website|current website|"
+            r"reference (?:store|site|website)|competitor)\b",
+            statement, re.I,
+        ))
+        # A feature mentioned only as background/reference is not a new request.
+        # An explicit request still wins: "we need X like the reference store".
+        if descriptive_reference and not FEATURE_REQUEST_WORDS.search(statement):
+            return False, "The statement describes an existing or reference feature, not a new requirement."
     if field in {"deliverable", "core_features", "platform"}:
         value_span = quote_span(statement, candidate.value)
         starts_as_item = value_span and re.fullmatch(r"\s*(?:(?:a|an|the)\s+)?", statement[:value_span.start()], re.I)
@@ -364,6 +374,12 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 continue
             valid, reason = supported(field, candidate, source, span,
                                       allow_bare_launch_date=allow_bare_launch_date and field == "launch_date")
+            # An extracted feature fragment is not an unresolved requirement unless
+            # its own wording requests, requires, or tentatively considers it.
+            # This prevents dangling reply text (e.g. 'Online ordering and') from
+            # reopening an explicit exclusion recorded in the original request.
+            if field == "core_features" and reason == "The statement describes a feature but does not request or require it.":
+                continue
             if field == "deliverable" and reason == "The statement describes device compatibility, not a deliverable request.":
                 continue
             value_span = quote_span(span.group(), candidate.value)
@@ -372,6 +388,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             statement = statement_at(source, start, end)
             reference_context = bool(re.search(
                 r"\b(?:for example|for instance|competitor|reference (?:store|site|website)|"
+                r"available on (?:our|the|a) current website|current website|"
                 r"used to|already have|currently have|existing|previous|old|last year|last month)\b",
                 statement, re.I,
             ))
@@ -391,6 +408,9 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             if field == "core_features" and excluded:
                 valid = False
                 reason = "The source explicitly excludes this feature."
+            elif field == "core_features" and reference_context and not FEATURE_REQUEST_WORDS.search(statement):
+                valid = False
+                reason = "The statement describes an existing or reference feature, not a new requirement."
             entry = Evidence(quote=span.group(), source=origin, reply_index=reply_index,
                              statement=statement, value=candidate.value,
                              supported=valid, active=not historical_deadline)
@@ -591,7 +611,7 @@ def merge_reply(field: str, previous, update):
         if active_values:
             has_unresolved = bool(tentative_values)
             explicit_exclusions = list(dict.fromkeys(
-                entry.value for entry in new.evidence
+                entry.value for entry in combined
                 if entry.value and value_is_negated(entry.statement, entry.value)
             ))
             exclusion_note = (
