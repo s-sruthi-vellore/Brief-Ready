@@ -692,7 +692,7 @@ def build_analysis(client_text: str, reply_text: str, project_type: ProjectType,
     questions = [Question(field=item.field, text=item.question, priority=item.priority)
                  for item in question_items if item.question]
     if (project_type == "web"
-            and re.search(r"\\b(?:coaching|institute|courses?|students?)\\b", client_text, re.I)
+            and re.search(r"\b(?:coaching|institute|courses?|students?)\b", client_text, re.I)
             and any(item.field == "core_features" for item in question_items)):
         questions = [question for question in questions if question.field != "core_features"]
         questions.extend([
