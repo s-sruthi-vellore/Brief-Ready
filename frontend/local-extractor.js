@@ -31,7 +31,7 @@
     return current;
   }
   const contentWords = /\b(?:content|copy|text|photos?|photography|images?|assets?|logo|branding|menu)\b/i;
-  const styleReference = /https?:\/\/[^\s,;]+|\b(?:brand|design) guidelines\b/i;
+  const styleReference = /https?:\/\/[^\s,;]+|\b(?:brand|design) guidelines\b|\b(?:simple design|[a-z]+(?:\s+and\s+[a-z]+)?\s+theme|colou?r (?:scheme|palette))\b/i;
 
   const projectCopy = {
     mobile: {
