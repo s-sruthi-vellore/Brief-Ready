@@ -739,6 +739,11 @@ def build_analysis(client_text: str, reply_text: str, project_type: ProjectType,
         if not has_payment_decision:
             questions.append(Question(field="core_features",
                                       text="Do you need online course payments?", priority=1))
+    if project_type == "web" and re.search(r"\\b(?:restaurant|cafe|café|diner)\\b", client_text, re.I):
+        questions.extend([
+            Question(field="core_features", text="Do you need a map showing the restaurant location?", priority=2),
+            Question(field="core_features", text="Should customers be able to make table reservations?", priority=2),
+        ])
     questions.sort(key=lambda question: (question.priority, fields.index(question.field)))
     counts = {status: sum(item.field in required for item in items) for status, items in groups.items()}
     return Analysis(readiness=Readiness(**counts, total=len(required),
