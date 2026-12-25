@@ -198,7 +198,7 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
             # refers to an already-mentioned deliverable; it is not a fresh deliverable request.
             prefix = statement[:value_span.start()] if value_span else ""
             explicit_deliverable_request = re.search(
-                r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|would like|looking for)\b(?:[\w'-]+\s+){0,5}$",
+                r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|would like|looking for)\b\s+(?:[\w'-]+\s+){0,5}$",
                 prefix, re.I,
             )
             if not explicit_deliverable_request:
