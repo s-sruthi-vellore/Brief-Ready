@@ -879,3 +879,39 @@ def test_coaching_institute_test_02_local_api_keeps_registration_and_excludes_of
     assert not any("payment" in question or "register" in question for question in questions)
     assert any("design reference" in question for question in questions)
     assert any("how many pages" in question for question in questions)
+
+
+
+def test_coaching_institute_test_02_reply_history_preserves_budget_and_feature_decisions(monkeypatch):
+    """The frontend moves a submitted reply into prior_replies on the next turn."""
+    monkeypatch.setattr(main, "create_extractor", lambda _: LocalExtractor())
+    original = (
+        "I want a website for my coaching institute. Students should be able to view available courses, "
+        "read about teachers and contact us. I want a professional-looking website."
+    )
+    reply = (
+        "My budget is ₹25,000. I need it within 30 days. "
+        "Students should be able to register online, but payments will be handled at the institute."
+    )
+    response = TestClient(main.app).post("/analyse", json={
+        "client_text": original, "project_type": "web", "prior_replies": [reply],
+    })
+    assert response.status_code == 200
+    analysis = response.json()["analysis"]
+    assert analysis["readiness"] == {
+        "confirmed": 4, "total": 7, "unclear": 1, "missing": 2, "percentage": 57.1,
+    }
+    for field in ("budget", "launch_date", "core_features"):
+        assert any(item["field"] == field for item in analysis["confirmed"])
+    features = next(item for item in analysis["confirmed"] if item["field"] == "core_features")
+    assert "register online" in features["value"].casefold()
+    assert "payments" not in features["value"].casefold()
+    assert "Explicitly excluded by the client: payments." in features["reason"]
+
+
+def test_offline_handled_payment_is_recognised_as_an_exclusion():
+    from app.services.quote_checker import value_is_negated
+
+    assert value_is_negated("payments will be handled at the institute", "payments")
+    assert value_is_negated("payments will be handled offline", "payments")
+    assert value_is_negated("payments handled at the office", "payments")
