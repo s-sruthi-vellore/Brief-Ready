@@ -82,3 +82,32 @@ def test_test12_explicitly_rejected_features_are_not_confirmed_requirements():
     assert any("budget" in q.lower() for q in questions)
     assert any("map" in q.lower() for q in questions)
     assert any("table reservations" in q.lower() for q in questions)
+
+def test_test12_reply_adds_restaurant_features_without_reopening_exclusions():
+    original = (
+        "I want a website for my restaurant. Customers should view the menu, "
+        "see restaurant timings and contact us. I do not want online ordering "
+        "or online payments. I only want customers to visit the restaurant physically."
+    )
+    reply = (
+        "Yes, include a map and table reservations. "
+        "I also want an admin panel to update the menu. Online ordering and"
+    )
+    response = client.post("/analyse", json={
+        "client_text": original, "reply_text": reply, "project_type": "web"
+    })
+    assert response.status_code == 200
+    analysis = response.json()["analysis"]
+    confirmed = {item["field"]: item for item in analysis["confirmed"]}
+    assert analysis["readiness"]["confirmed"] == 2
+    features = confirmed["core_features"]
+    value = features["value"].lower()
+    for expected in ("menu", "timing", "contact us", "map", "table reservations", "admin panel"):
+        assert expected in value
+    assert "online ordering" not in value
+    assert "online payments" not in value
+    assert "Explicitly excluded" in features["reason"]
+    excluded = [e for e in features["evidence"] if not e["supported"]]
+    assert any("online ordering" in e["value"].lower() for e in excluded)
+    assert any("online payments" in e["value"].lower() for e in excluded)
+    assert not any("Online ordering and" in e["statement"] for e in features["evidence"])
