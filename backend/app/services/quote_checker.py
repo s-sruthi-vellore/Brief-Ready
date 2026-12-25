@@ -380,7 +380,14 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 statement, re.I,
             ))
             ignored_reference = reference_context or historical_deadline
-            excluded = value_is_negated(statement, candidate.value)
+            excluded = value_is_negated(statement, candidate.value) or (
+                field == "core_features"
+                and bool(re.search(
+                    r"\\b(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\\s+"
+                    r"(?:want|need|require|include|support|offer|provide)\\b",
+                    statement, re.I,
+                ))
+            )
             if field == "core_features" and excluded:
                 valid = False
                 reason = "The source explicitly excludes this feature."
@@ -454,8 +461,13 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 ]
             # A negative-only feature is still an unresolved decision, not a
             # missing field: retain its evidence and ask the client to confirm scope.
-            if evidence and not values and all(
-                value_is_negated(entry.statement, entry.value) for entry in evidence
+            if evidence and not values and any(
+                not entry.supported and bool(re.search(
+                    r"\\b(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\\s+"
+                    r"(?:want|need|require|include|support|offer|provide)\\b",
+                    entry.statement, re.I,
+                ))
+                for entry in evidence
             ):
                 issues.append("The source explicitly excludes this feature; confirm whether it is out of scope.")
         if conflict:
