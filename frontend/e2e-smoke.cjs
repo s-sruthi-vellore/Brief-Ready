@@ -47,6 +47,13 @@ const { chromium } = require("playwright");
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Budget: \$5,000/);
 
     await page.locator("#reply-text").fill("Actually, we want a mobile app instead of a website.");
+    const replyControlsOverlap = await page.evaluate(() => {
+      const textarea = document.querySelector("#reply-text").getBoundingClientRect();
+      const button = document.querySelector("#reply-button").getBoundingClientRect();
+      return textarea.left < button.right && textarea.right > button.left &&
+        textarea.top < button.bottom && textarea.bottom > button.top;
+    });
+    assert.equal(replyControlsOverlap, false, "reply textarea and submit button must not overlap on mobile");
     await page.locator("#reply-button").click();
     await page.waitForFunction(() => document.querySelector("#project-type").value === "mobile");
     const questions = await page.locator("#questions").innerText();
