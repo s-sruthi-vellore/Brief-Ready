@@ -7,7 +7,7 @@ from typing import Protocol
 
 from ..config import Settings
 from ..schemas import Candidate, CandidateList, ProjectType
-from .field_rules import RULES, TEMPLATES, explicit_features, field_matches
+from .field_rules import RULES, TEMPLATES, explicit_features, field_matches, project_fields
 from .quote_checker import NEGATIVE, quote_span, statement_at
 
 
