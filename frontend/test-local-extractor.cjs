@@ -140,11 +140,16 @@ const bakeryTest01 = globalThis.BriefReadyLocal.analyse({
 }).analysis;
 const bakeryFeatures = bakeryTest01.confirmed.find((x) => x.field === "core_features");
 assert.ok(bakeryFeatures, "bakery core features should be confirmed");
-for (const feature of ["view cakes", "check prices", "order online", "online payment", "home delivery", "mobile phones", "admin panel", "manage cakes and prices", "track orders"]) {
+for (const feature of ["view cakes", "check prices", "order online", "online payment", "home delivery", "admin panel", "manage cakes and prices", "track orders"]) {
   assert.match(bakeryFeatures.value.toLowerCase(), new RegExp(feature), feature);
 }
+const bakeryCompatibility = bakeryTest01.confirmed.find((x) => x.field === "compatibility");
+assert.ok(bakeryCompatibility, "mobile support should be captured separately");
+assert.match(bakeryCompatibility.value.toLowerCase(), /mobile phones/);
+assert.equal(bakeryCompatibility.required, false);
 const bakeryDeadline = bakeryTest01.confirmed.find((x) => x.field === "launch_date");
 assert.ok(bakeryDeadline, "20-day completion duration should be confirmed");
+assert.equal(bakeryDeadline.label, "Completion timeline");
 assert.match(bakeryDeadline.value.toLowerCase(), /20 days/);
 const bakeryDesign = bakeryTest01.confirmed.find((x) => x.field === "design_style");
 assert.ok(bakeryDesign, "reply should confirm the design style");

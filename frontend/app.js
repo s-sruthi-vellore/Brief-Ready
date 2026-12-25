@@ -256,7 +256,8 @@ function fieldCard(item, group) {
   card.append(top);
   const seen = new Set();
   item.evidence.forEach((evidence) => {
-    const key = `${evidence.source}:${evidence.reply_index}:${evidence.statement || evidence.quote}`;
+    const displayText = (evidence.statement || evidence.quote).normalize("NFKC").replace(/[“”‘’]/g, "'").replace(/\s+/g, " ").replace(/[.,;:!?]+$/g, "").trim().toLocaleLowerCase();
+    const key = `${evidence.source}:${evidence.reply_index ?? ""}:${displayText}`;
     if (seen.has(key)) return;
     seen.add(key);
     const quote = element("button", "quote");

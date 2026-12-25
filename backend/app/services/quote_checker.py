@@ -289,7 +289,7 @@ def contradictory(field: str, evidence: list[Evidence]) -> bool:
 def conflict_question(field: str, values: list[str]) -> str:
     values = list(dict.fromkeys(values))
     if field == "launch_date":
-        return "Which launch window should we use: " + " or ".join(values) + "?"
+        return "Which completion timeline should we use: " + " or ".join(values) + "?"
     if field == "budget":
         return "Which budget should we use: " + " or ".join(values) + "?"
     return RULES[field].question
