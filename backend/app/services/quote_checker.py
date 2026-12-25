@@ -12,7 +12,7 @@ LIMIT = re.compile(r"\b(?:only|limited to|exclud(?:e|es|ed|ing)|without)\b", re.
 # Newlines in pasted client messages are formatting, not clause boundaries.
 # Keep them inside the clause so negation remains attached across wrapped text.
 SEPARATOR = re.compile(r"[.!?](?=\s|$)|[;]|,(?=\s*(?:iOS|Android)\b)|\s+but\s+", re.I)
-FEATURE_REQUEST_WORDS = re.compile(r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|include|add|should|must|would like|looking for)\b", re.I)
+FEATURE_REQUEST_WORDS = re.compile(r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|include|add|should|must|sufficient|are sufficient|is sufficient|would like|looking for)\b", re.I)
 REQUEST_WORDS = re.compile(r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|"
                            r"require|required|include|includes|including|add|manage|work|scope|feature|features|"
                            r"support|supports|should|must|sufficient|are sufficient|is sufficient|would like|looking for)\b", re.I)
@@ -348,6 +348,12 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
         # Preserve explicitly excluded named features even if an upstream extractor
         # omits negative-only mentions. They must be surfaced for human scope review.
         if field == "core_features":
+            # Preserve the patient-facing appointment-request action as its own
+            # requirement, even when adjacent appointment-management wording overlaps.
+            for match in re.finditer(r"\brequest appointments?\b", source, re.I):
+                statement = statement_at(source, match.start(), match.end())
+                if re.search(r"\bpatients?\b", statement, re.I) and not NEGATIVE.search(statement):
+                    matching.append(Candidate(field=field, value=match.group(), quote=statement[:1000]))
             for match in re.finditer(RULES[field].pattern, source, re.I):
                 statement = statement_at(source, match.start(), match.end())
                 if NEGATIVE.search(statement):
