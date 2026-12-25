@@ -48,6 +48,23 @@ def test_tentative_and_negated_statements_are_unclear():
     assert {item.field for item in analysis.unclear} == {"deliverable", "core_features"}
 
 
+def test_negation_is_preserved_across_pasted_line_breaks_after_client_reply():
+    original = (
+        "I want a website for my restaurant. Customers should view the menu, "
+        "see restaurant timings and contact us. I do not\\n"
+        "want online ordering or online payments. I only want customers to visit the restaurant physically."
+    )
+    reply = "Yes, include a map and table reservations. I also want an admin panel to update the menu."
+    analysis = analyse(original, reply)
+    features = next(item for item in analysis.confirmed if item.field == "core_features")
+    assert features.value == "view the menu; restaurant timings; contact us; map; table reservations; admin panel"
+    assert "online ordering" not in features.value
+    assert "online payments" not in features.value
+    for excluded in ("online ordering", "online payments"):
+        evidence = next(item for item in features.evidence if item.value == excluded)
+        assert evidence.supported is False
+        assert evidence.active is False
+
 def test_reply_resolves_conflict_and_preserves_source():
     analysis = analyse("We need a website. Launch in two weeks; launch in two months.", "Launch in two months.")
     date = next(item for item in analysis.confirmed if item.field == "launch_date")
