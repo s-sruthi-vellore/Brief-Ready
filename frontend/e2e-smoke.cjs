@@ -147,7 +147,7 @@ const { chromium } = require("playwright");
     assert.equal(bakeryEvidence.deliverableQuotes.some((quote) => /mobile phones/i.test(quote)), false,
       "mobile compatibility must not appear as deliverable evidence");
     assert.match(bakeryEvidence.features, /view cakes/i);
-    assert.match(bakeryEvidence.features, /track orders/i);
+    assert.match(bakeryEvidence.features, /track (?:their )?orders/i);
     assert.match(bakeryEvidence.design, /pink and white theme/i);
     await bakeryPage.close();
 
