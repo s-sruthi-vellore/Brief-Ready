@@ -98,25 +98,16 @@ const { chromium } = require("playwright");
       "Yes, I need an admin panel to manage cakes and prices. Customers should also be able to track their orders. " +
       "Use a pink and white theme with a simple design."
     );
-    const bakeryReplyGeometry = await bakeryPage.evaluate(() => {
-      const textarea = document.querySelector("#reply-text");
+    const bakeryReplyButton = bakeryPage.locator("#reply-button");
+    await bakeryReplyButton.scrollIntoViewIfNeeded();
+    const bakeryReplyHitTarget = await bakeryPage.evaluate(() => {
       const button = document.querySelector("#reply-button");
-      const form = document.querySelector("#reply-form");
-      const rect = (node) => {
-        const r = node.getBoundingClientRect();
-        const s = getComputedStyle(node);
-        return { x: r.x, y: r.y, top: r.top, right: r.right, bottom: r.bottom, left: r.left,
-          width: r.width, height: r.height, position: s.position, display: s.display,
-          zIndex: s.zIndex, gridRow: s.gridRow, margin: s.margin };
-      };
-      const b = button.getBoundingClientRect();
-      return {
-        form: rect(form), textarea: rect(textarea), button: rect(button),
-        hitAtButtonCenter: document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.outerHTML.slice(0, 300)
-      };
+      const bounds = button.getBoundingClientRect();
+      return document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)?.id;
     });
-    console.log("BAKERY REPLY GEOMETRY", JSON.stringify(bakeryReplyGeometry));
-    await bakeryPage.locator("#reply-button").click();
+    assert.equal(bakeryReplyHitTarget, "reply-button",
+      "reply button must be the topmost hit target after mobile scrolling");
+    await bakeryReplyButton.click();
     await bakeryPage.waitForFunction(() =>
       [...document.querySelectorAll(".field-card .field-value")].some((node) => node.textContent.includes("pink and white theme"))
     );
