@@ -437,6 +437,31 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                     ))
                 # Exclusions remain in evidence only; they must not become
                 # positive values or downgrade separately confirmed features.
+        if field == "core_features" and not values:
+            # A negative-only feature request is an unresolved scope decision.
+            # Detect it from the raw source as a fallback so it cannot vanish
+            # when candidate quote segmentation loses the negating words.
+            negative_only = re.search(
+                r"\\b(?:I\\s+)?(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\\s+"
+                r"(?:need|want|require|include|support|offer|provide)\\s+"
+                r"(online ordering|online payments?)\\b",
+                source, re.I,
+            )
+            if negative_only:
+                value = negative_only.group(1)
+                clause_start = max(
+                    source.rfind(".", 0, negative_only.start()),
+                    source.rfind("!", 0, negative_only.start()),
+                    source.rfind("?", 0, negative_only.start()),
+                    source.rfind(";", 0, negative_only.start()),
+                ) + 1
+                statement = source[clause_start:].strip()
+                if not any(normalize(entry.value) == normalize(value) for entry in evidence):
+                    evidence.append(Evidence(
+                        quote=statement, source=origin, reply_index=reply_index,
+                        statement=statement, value=value, supported=False,
+                    ))
+                issues.append("The source explicitly excludes this feature; confirm whether it is out of scope.")
         if field == "deliverable" and not values:
             continue
         conflict = contradictory(field, evidence)
