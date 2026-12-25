@@ -15,7 +15,7 @@ SEPARATOR = re.compile(r"[.!?](?=\s|$)|[;]|,(?=\s*(?:iOS|Android)\b)|\s+but\s+",
 FEATURE_REQUEST_WORDS = re.compile(r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|include|add|should|must|would like|looking for)\b", re.I)
 REQUEST_WORDS = re.compile(r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|"
                            r"require|required|include|includes|including|add|manage|work|scope|feature|features|"
-                           r"support|supports|should|must|would like|looking for)\b", re.I)
+                           r"support|supports|should|must|sufficient|are sufficient|is sufficient|would like|looking for)\b", re.I)
 
 
 def normalize(text: str) -> str:
