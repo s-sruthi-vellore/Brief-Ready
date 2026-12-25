@@ -51,7 +51,7 @@ def test_tentative_and_negated_statements_are_unclear():
 def test_negation_is_preserved_across_pasted_line_breaks_after_client_reply():
     original = (
         "I want a website for my restaurant. Customers should view the menu, "
-        "see restaurant timings and contact us. I do not\\n"
+        "see restaurant timings and contact us. I do not\n"
         "want online ordering or online payments. I only want customers to visit the restaurant physically."
     )
     reply = "Yes, include a map and table reservations. I also want an admin panel to update the menu."
