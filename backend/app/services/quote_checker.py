@@ -378,6 +378,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             statement = statement_at(source, start, end)
             reference_context = bool(re.search(
                 r"\b(?:for example|for instance|competitor|reference (?:store|site|website)|"
+                r"available on (?:our|the|a) current website|current website|"
                 r"used to|already have|currently have|existing|previous|old|last year|last month)\b",
                 statement, re.I,
             ))
@@ -397,6 +398,9 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             if field == "core_features" and excluded:
                 valid = False
                 reason = "The source explicitly excludes this feature."
+            elif field == "core_features" and reference_context:
+                valid = False
+                reason = "The statement describes an existing or reference feature, not a new requirement."
             entry = Evidence(quote=span.group(), source=origin, reply_index=reply_index,
                              statement=statement, value=candidate.value,
                              supported=valid, active=not historical_deadline)
