@@ -193,16 +193,11 @@ def supported(field: str, candidate: Candidate, source: str, span, allow_bare_la
         )
         if field == "core_features" and not feature_request and not included_with_deliverable:
             return False, "The statement describes a feature but does not request or require it."
-        if field == "deliverable":
-            # A later constraint such as "The website should work on mobile phones"
-            # refers to an already-mentioned deliverable; it is not a fresh deliverable request.
-            prefix = statement[:value_span.start()] if value_span else ""
-            explicit_deliverable_request = re.search(
-                r"\b(?:need|needs|needed|want|wants|build|create|design|develop|deliver|make|request|requested|require|required|would like|looking for)\b\s+(?:[\w'-]+\s+){0,5}$",
-                prefix, re.I,
-            )
-            if not explicit_deliverable_request:
-                return False, "The statement refers to an existing deliverable rather than requesting one."
+        if field == "deliverable" and re.search(
+            r"\b(?:the|this|our|your)\s+(?:website|web site|site)\s+(?:should|must|needs?\s+to|has\s+to)\s+work\b",
+            statement, re.I,
+        ):
+            return False, "The statement describes device compatibility, not a deliverable request."
         if not request_word and not starts_as_item and not fragment:
             return False, "The statement does not clearly request this requirement."
     if field == "design_style" and not STYLE_REFERENCE.search(candidate.value):
@@ -345,7 +340,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 continue
             valid, reason = supported(field, candidate, source, span,
                                       allow_bare_launch_date=allow_bare_launch_date and field == "launch_date")
-            if field == "deliverable" and reason == "The statement refers to an existing deliverable rather than requesting one.":
+            if field == "deliverable" and reason == "The statement describes device compatibility, not a deliverable request.":
                 continue
             value_span = quote_span(span.group(), candidate.value)
             start = span.start() + (value_span.start() if value_span else 0)
@@ -401,6 +396,8 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                     values.append(value)
                 if "The source explicitly excludes this feature; confirm whether it is out of scope." not in issues:
                     issues.append("The source explicitly excludes this feature; confirm whether it is out of scope.")
+        if not values:
+            continue
         conflict = contradictory(field, evidence)
         # A tentative or explicitly excluded feature must not downgrade separate,
         # directly requested features in the same brief. Keep its evidence for
