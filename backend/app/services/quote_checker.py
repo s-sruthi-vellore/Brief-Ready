@@ -442,7 +442,7 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             # Detect it from the raw source as a fallback so it cannot vanish
             # when candidate quote segmentation loses the negating words.
             negative_only = re.search(
-                r"\\b(?:I\\s+)?(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\\s+"
+                r"\\b(?:(?:I|we|they)\\s+)?(?:don['’]t|do not|doesn['’]t|does not|won['’]t|will not)\\s+"
                 r"(?:need|want|require|include|support|offer|provide)\\s+"
                 r"(online ordering|online payments?)\\b",
                 source, re.I,
