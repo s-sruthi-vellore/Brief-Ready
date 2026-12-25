@@ -358,8 +358,15 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
             value_span = quote_span(span.group(), candidate.value)
             start = span.start() + (value_span.start() if value_span else 0)
             end = span.start() + (value_span.end() if value_span else len(span.group()))
+            statement = statement_at(source, start, end)
+            reference_context = bool(re.search(
+                r"\b(?:for example|for instance|competitor|reference (?:store|site|website)|"
+                r"used to|already have|currently have|existing|previous|old|last year|last month|"
+                r"initially wanted|originally wanted|first wanted|initial target)\b",
+                statement, re.I,
+            ))
             entry = Evidence(quote=span.group(), source=origin, reply_index=reply_index,
-                             statement=statement_at(source, start, end), value=candidate.value,
+                             statement=statement, value=candidate.value,
                              supported=valid, active=not reference_context)
             if entry not in evidence:
                 evidence.append(entry)
@@ -369,12 +376,6 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 and TENTATIVE.search(entry.statement)
                 and re.search(r"\b(?:later|in the future|future release|phase two|phase 2)\b", entry.statement, re.I)
             )
-            reference_context = bool(re.search(
-                r"\b(?:for example|for instance|competitor|reference (?:store|site|website)|"
-                r"used to|already have|currently have|existing|previous|old|last year|last month|"
-                r"initially wanted|originally wanted|first wanted|initial target)\b",
-                entry.statement, re.I,
-            ))
             excluded_platform = field == "platform" and value_is_negated(entry.statement, entry.value)
             if value_span and candidate.value not in values and not future_addition and not reference_context and not excluded_platform:
                 if field == "deliverable":
