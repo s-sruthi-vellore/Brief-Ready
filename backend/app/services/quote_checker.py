@@ -7,7 +7,7 @@ from .field_rules import RULES, STYLE_REFERENCE, TEMPLATES, explicit_features, f
 
 TENTATIVE = re.compile(r"\b(?:maybe|perhaps|might|could|possibly|optional|undecided|either|not sure|considering|haven't decided|have not decided|not decided|may\s+(?:include|use|offer|support|want|need|be included|be added))\b", re.I)
 NEGATIVE = re.compile(r"\b(?:not|no|without|remove|cancel|exclude|excludes|excluded|excluding|don['’]t|doesn['’]t|won['’]t)\b", re.I)
-RESOLUTION = re.compile(r"\b(?:actually|final|confirmed|agreed|decided|correction|corrected|updated|change|instead|use|settled|now|extend(?:ed|s)?|remains|replace(?:d|s)?)\b", re.I)
+RESOLUTION = re.compile(r"\b(?:actually|final|confirmed|agreed|accepted?|decided|correction|corrected|updated|change|instead|use|settled|now|extend(?:ed|s)?|remains|replace(?:d|s)?)\b", re.I)
 LIMIT = re.compile(r"\b(?:only|limited to|exclud(?:e|es|ed|ing)|without)\b", re.I)
 # Newlines in pasted client messages are formatting, not clause boundaries.
 # Keep them inside the clause so negation remains attached across wrapped text.
@@ -251,6 +251,9 @@ def same_requirement(field: str, first: str, second: str) -> bool:
     """Match equivalent feature wording without collapsing unrelated one-word items."""
     first_value = comparable(field, first)
     second_value = comparable(field, second)
+    # A reply may refine a broad notification requirement into its chosen channel.
+    if field == "core_features" and "notification" in first_value and "notification" in second_value:
+        return True
     if first_value == second_value:
         return True
 
