@@ -247,4 +247,4 @@ def test_test11_hospital_long_request_preserves_features_and_resolves_conflicts(
     assert any("online payments" in e.value.lower() and not e.supported
                for e in features.evidence)
     assert analysis.readiness.confirmed >= 4
-\n
+
