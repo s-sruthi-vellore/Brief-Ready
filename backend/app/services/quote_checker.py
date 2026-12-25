@@ -364,6 +364,12 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                 continue
             valid, reason = supported(field, candidate, source, span,
                                       allow_bare_launch_date=allow_bare_launch_date and field == "launch_date")
+            # An extracted feature fragment is not an unresolved requirement unless
+            # its own wording requests, requires, or tentatively considers it.
+            # This prevents dangling reply text (e.g. 'Online ordering and') from
+            # reopening an explicit exclusion recorded in the original request.
+            if field == "core_features" and reason == "The statement describes a feature but does not request or require it.":
+                continue
             if field == "deliverable" and reason == "The statement describes device compatibility, not a deliverable request.":
                 continue
             value_span = quote_span(span.group(), candidate.value)
@@ -591,7 +597,7 @@ def merge_reply(field: str, previous, update):
         if active_values:
             has_unresolved = bool(tentative_values)
             explicit_exclusions = list(dict.fromkeys(
-                entry.value for entry in new.evidence
+                entry.value for entry in combined
                 if entry.value and value_is_negated(entry.statement, entry.value)
             ))
             exclusion_note = (
