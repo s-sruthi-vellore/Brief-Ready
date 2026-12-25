@@ -992,3 +992,24 @@ def test_pdf_test03_ecommerce_extracts_product_listings_and_customer_login():
     assert status == "confirmed"
     assert timeline.value == "45 days"
     assert result.readiness.confirmed == 3
+
+
+def test_hospital_budget_without_rendered_currency_symbol_and_final_reply_resolves_conflict():
+    original = (
+        "We are planning to develop a hospital management website. "
+        "Our initial budget is ■2 lakh, but the management team has suggested "
+        "keeping the project below ■1.5 lakh. We would prefer delivery within 60 days, "
+        "although 90 days might be acceptable."
+    )
+    reply = "The final budget is ■1.5 lakh. We can accept a 90-day deadline."
+    result = analyse(original, reply)
+
+    status, budget = find(result, "budget")
+    assert status == "confirmed", budget.reason
+    assert "1.5 lakh" in budget.value.casefold()
+    assert any(item.source == "client" and not item.active for item in budget.evidence)
+    assert any(item.source == "reply" and item.active for item in budget.evidence)
+
+    status, timeline = find(result, "launch_date")
+    assert status == "confirmed", timeline.reason
+    assert "90 days" in timeline.value.casefold()
