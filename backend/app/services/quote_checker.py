@@ -395,9 +395,11 @@ def audit_source(candidates: list[Candidate], source: str, origin: str, fields: 
                     values = [value for value in values
                               if not set(normalize(value).split()) < candidate_words]
                 values.append(candidate.value)
-            if not valid and not reference_context and not historical_deadline:
-                # A separately excluded platform (for example, "iOS bilkul nahi")
-                # must not downgrade another explicitly requested platform.
+            if not valid and not historical_deadline:
+                # Historical deadline mentions remain visible without reopening a
+                # resolved conflict. Other unsupported references (competitors,
+                # existing/reference stores) must keep the field unclear rather
+                # than accidentally confirming an empty value.
                 if not (field == "platform" and value_is_negated(entry.statement, entry.value)):
                     issues.append(reason)
         # Independently preserve explicit negative feature decisions. This is a
