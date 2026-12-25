@@ -80,3 +80,5 @@ def test_test12_explicitly_rejected_features_are_not_confirmed_requirements():
     assert not any(item["field"] == "core_features" for item in analysis["missing"])
     questions = [item["text"] for item in analysis["questions"]]
     assert any("budget" in q.lower() for q in questions)
+    assert any("map" in q.lower() for q in questions)
+    assert any("table reservations" in q.lower() for q in questions)
